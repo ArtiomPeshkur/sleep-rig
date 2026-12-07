@@ -31,16 +31,16 @@ def load_night(run_dir, stem, channel="AF7"):
     """Returns (x_uV_100Hz, gate_bool_100Hz, first_click_play_idx_100Hz).
 
     Fallback format (tests, simulations): <stem>.npz with x (100 Hz, uV), gate, play_idx.
-    Live format (rig/ on branch claude/project-thread-3bm25b): <stem>.bin/.json read with
-    rig.sources.read_recording, <stem>_gate.csv (t_dev_s, gate per second), <stem>_clicks.csv
+    Live format (rig/, PR #9): <stem>.bin/.json read with
+    rig.sources.load_recording, <stem>_gate.csv (t_dev_s, gate per second), <stem>_clicks.csv
     (play_idx at 100 Hz, optional 'second' column). channel: a name, or 'A-B' for A minus B.
-    VERIFY against the merged rig API before night 1; this adapter was written from its spec."""
+    Checked 2026-12-07 against PR #9 with a 1-min synthetic `python -m rig live` recording."""
     npz = os.path.join(run_dir, stem + ".npz")
     if os.path.exists(npz):
         d = np.load(npz)
         return d["x"].astype(float), d["gate"].astype(bool), d["play_idx"].astype(int)
-    from rig.sources import read_recording  # noqa: live pipeline package
-    rec = read_recording(os.path.join(run_dir, stem))
+    from rig.sources import load_recording  # live pipeline package (sleep-rig PR #9)
+    rec = load_recording(os.path.join(run_dir, stem))
     data, names, fs = rec["data"], list(rec["channels"]), float(rec.get("fs", 256.0))
     idx = data[:, 1].astype(int)
     def col(n):
