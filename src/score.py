@@ -24,6 +24,28 @@ def clicks(d, method, p, L):
         hit[:, :3] = False  # need >=3 samples past trough (filter settling of decision)
         j = np.where(hit.any(1), hit.argmax(1), -1)
         return np.where(j >= 0, j + L, -1)
+    if method.startswith("hyb_cross_"):
+        # rising flank decides WHICH waves; ecHT phase crossing decides WHEN
+        ph = d["echt" + method.split("_")[-1]]
+        f = d["flank"]
+        hit = (WRAP(ph - p) >= 0) & (WRAP(ph - p) < np.pi / 2)
+        hit &= np.arange(ph.shape[1])[None, :] >= f[:, None]
+        j = np.where(hit.any(1) & (f >= 0), hit.argmax(1), -1)
+        return np.where(j >= 0, j + L, -1)
+    if method.startswith("hyb_sched_"):
+        # at the flank, read ecHT phase + instantaneous frequency, schedule the click at the target phase
+        ph = d["echt" + method.split("_")[-1]]
+        f = d["flank"]
+        out = np.full(k, -1)
+        ok = f >= 10
+        i = np.nonzero(ok)[0]
+        fi = f[ok]
+        phi = ph[i, fi]
+        dphi = np.unwrap(np.stack([ph[i, fi - 10], phi], 1), axis=1)
+        w = np.clip((dphi[:, 1] - dphi[:, 0]) / 0.1, 2 * np.pi * 0.5, 2 * np.pi * 2.0)
+        delta = ((p - phi) % (2 * np.pi)) / w * FS
+        out[i] = fi + np.maximum(np.round(delta), L).astype(int)
+        return out
     if method in ("ar_tr", "ar_fl"):
         base = np.zeros(k) if method == "ar_tr" else d["flank"].astype(float)
         pk = d[method]
@@ -39,7 +61,7 @@ def grid(method, L):
         return np.arange(max(Ls, 0.1), 1.0, 0.01)
     if method == "flank":
         return np.arange(Ls, 0.5, 0.01)
-    if method.startswith(("pll", "echt")):
+    if method.startswith(("pll", "echt", "hyb")):
         return np.deg2rad(np.arange(-180, 30, 5))
     return np.arange(-0.25, 0.25, 0.01)
 
@@ -61,7 +83,10 @@ def evaluate(names, method, p, L):
                 abs_err_med=np.degrees(np.median(np.abs(e))))
 
 
-METHODS = ["fixed", "flank", "pll", "echt100", "echt150", "echt200", "ar_tr", "ar_fl"]
+METHODS = ["fixed", "flank", "pll", "echt100", "echt150", "echt200", "ar_tr", "ar_fl",
+           "hyb_cross_100", "hyb_cross_150", "hyb_sched_100", "hyb_sched_150"]
+if os.environ.get("METHODS"):
+    METHODS = os.environ["METHODS"].split(",")
 
 if __name__ == "__main__":
     rng = np.random.default_rng(0)
