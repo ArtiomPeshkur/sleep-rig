@@ -336,7 +336,12 @@ entries on the 0.3-4 Hz truth.]`
 
 ### 4.6 Robustness `[PLACEHOLDER]`
 
-Another analysis is producing these; fill in when the results land. Each needs a number for
+Another analysis is producing these; fill in when the results land. Preliminary, from
+unmerged PR #4 (subjects 0-9, 55 ms; not yet checked for this draft): with Gaussian latency
+jitter (SD 40 ms) Kalman 75.5% vs hybrid 59.8%; keeping only Kalman clicks above a running
+amplitude threshold gives 86.3% at half the dose (+7.0, 20/20 splits). Five Kalman variants
+(longer warm-up, interacting multiple models, per-wave frequency, Kalman + ridge, second
+harmonic) tied or lost (77.7-79.2%), so the base tracker is reported. Each needs a number for
 Kalman, the best learned method and the hybrid at least.
 
 - [ ] Latency sweep 0-300 ms in 25 ms steps, plus Bluetooth-like jitter (e.g. ±10-30 ms
