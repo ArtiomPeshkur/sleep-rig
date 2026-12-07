@@ -18,6 +18,11 @@ for packet, in_nrem in stream:                         # e.g. 12-sample BLE pack
 
 Install: `pip install git+https://github.com/ArtiomPeshkur/sleep-rig`
 
+**Live rig (Muse S Athena → click):** `rig/` wraps slowphase with a BrainFlow/LSL source,
+a 256→100 Hz resampler, a crude sleep gate, a drift-tracking clock, wired-audio playback,
+latency tests and a Sleep-EDF replay mode. Not yet run on the band; see
+[rig/README.md](rig/README.md).
+
 **v0.3 default: Kalman oscillator tracker, 77.7% ± 0.4 of clicks within ±45° of the up-state at
 55 ms latency on all 153 Sleep-EDF nights (held-out people, oracle gate), +20.7 points over the
 v0.1 hybrid in 10/10 splits, 94 on-target clicks per hour.** Borrowed from GPS carrier tracking:

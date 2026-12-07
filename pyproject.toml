@@ -13,11 +13,12 @@ dependencies = ["numpy", "scipy"]
 
 [project.optional-dependencies]
 bench = ["mne>=1.6", "numba", "pandas", "matplotlib"]
-live = ["brainflow"]
+live = ["brainflow>=5.24", "sounddevice"]
+lsl = ["mne-lsl"]
 test = ["pytest"]
 
 [tool.setuptools]
-packages = ["slowphase"]
+packages = ["slowphase", "rig"]
 
 [tool.setuptools.package-data]
 slowphase = ["models/*.npz"]
