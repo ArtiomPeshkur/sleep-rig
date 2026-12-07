@@ -27,6 +27,13 @@ when the sound plays (`slowphase/kalman.py`; club leaderboard PR #2). No learned
 for any latency; constants validated at 100 Hz only. Streaming output equals the leaderboard
 harness click-for-click (`tests/test_kalman_equivalence.py`).
 
+**It barely degrades with age**, unlike every other method: 79.5% (<=40), 77.1% (41-60),
+77.3% (61-80), 76.5% (81+), vs the hybrid's 62.5 / 59.3 / 53.8 / 51.0 (55 ms, all 153 nights,
+targets fixed at the values every all-ages split chose: -30 deg Kalman, -40 deg hybrid;
+`src/kalman_by_age.py`, `results/kalman_by_age_55ms.csv`). It clicks on fewer armed waves in
+older people (77% at 81+ vs 85% at <=40) but still gives 88 on-target clicks/h at 81+ vs 66
+for the hybrid.
+
 v0.2: ridge phase forecaster (`timer="ridge"`), 67.3% ± 0.5 of clicks within ±45° of the up-state at
 55 ms latency on all 153 Sleep-EDF nights (78 people, ages 25-101, held-out people, oracle
 gate).** It predicts the true phase at the moment the sound will play from the last 0.6-1 s of
