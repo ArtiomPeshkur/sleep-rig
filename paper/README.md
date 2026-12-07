@@ -1,5 +1,10 @@
 # Preprint draft: real-time slow-wave phase methods on Sleep-EDF
 
+> **WORK IN PROGRESS. Not peer reviewed, not posted.** Draft v0.1. Some numbers come from an
+> unmerged branch and have not been rerun from one results file; citations marked `[A]`/`[U]`
+> are unverified. Do not cite.
+
+
 - `preprint.md`: the draft (v0.1, 2026-12-07). Target: post mid-January 2027.
 - `references.md`: every citation with V / A / U verification status.
 - `numbers.csv`: every number in the draft, with the result file it came from.

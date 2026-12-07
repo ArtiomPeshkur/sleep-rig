@@ -1,5 +1,10 @@
 # Tracking sleep slow waves as a rotating oscillator: a rerunnable comparison of real-time phase methods on public sleep EEG
 
+> **WORK IN PROGRESS. Not peer reviewed, not posted.** Draft v0.1. Some numbers come from an
+> unmerged branch and have not been rerun from one results file; citations marked `[A]`/`[U]`
+> are unverified. Do not cite.
+
+
 **Artiom Peshkur**<sup>1</sup> (first and corresponding author) · [co-authors / acknowledgements TBD]
 
 <sup>1</sup> Department of Biomedical Engineering, University of Miami [confirm wording]
