@@ -160,6 +160,27 @@ better in 10/10 splits**; on-target clicks per hour 85 vs 73; both click ~87% of
 hybrid number matches the independent `src/score_ages.py` result (57.3%), so harness and
 scorer agree. Files: `results_allages/`.
 
+### Kalman oscillator tracker (`submissions/kalman_oscillator.py`), borrowed from GPS receivers
+
+GPS receivers track a carrier's phase with a state-space (Kalman) model instead of a fixed filter.
+Same idea here (state-space phase estimation, Matsuda & Komaki 2017; Wodeyar et al. 2021): model
+raw EEG as two noisy rotating oscillators (0.9 Hz slow wave, 11 Hz to absorb spindles/alpha) plus
+white noise, filter causally, and rotate the slow oscillator's state forward by the latency to
+predict the phase at play time. Same flank skeleton as the hybrid. No learning; constants set
+once before scoring, not tuned.
+
+| latency | kalman (SD) | ridge | hybrid | kalman - hybrid | better in |
+|---|---|---|---|---|---|
+| 0 ms | **83.2** (1.0) | 74.8 | 65.7 | +17.5 (2.3) | 20/20 |
+| 55 ms | **79.4** (1.2) | 71.0 | 62.5 | +16.9 (2.0) | 20/20 |
+| 100 ms | **72.0** (0.9) | 66.1 | 58.3 | +13.7 (2.2) | 20/20 |
+
+Untouched subjects 10-19 (`holdout.py`, 55 ms): kalman 79.5%, ridge 70.9%, hybrid 62.6%;
+kalman minus hybrid per subject +17.0 points, 95% bootstrap CI [+15.5, +18.4], 10/10 subjects;
+on-target clicks/h 100 vs 92 vs 82; it clicks 82-86% of waves (hybrid 88%). Caveats: scored
+against this benchmark's 0.5-2 Hz zero-phase truth (an oscillator model near 0.9 Hz may suit that
+definition); all-ages run pending; Muse montage untested.
+
 ## Files
 
 - `interface.py`: the `Estimator` base class and the data classes your code receives.
