@@ -1,6 +1,7 @@
 data/
 cache
 waves
+lb
 __pycache__/
 *.pyc
 *.egg-info/

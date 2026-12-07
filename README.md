@@ -18,8 +18,17 @@ for packet, in_nrem in stream:                         # e.g. 12-sample BLE pack
 
 Install: `pip install git+https://github.com/ArtiomPeshkur/sleep-rig`
 
-**v0.1 default (flank + ecHT hybrid): 62.5% ± 3.1 of clicks within ±45° of the up-state at
-55 ms latency** (held-out people, Sleep-EDF subjects 0-9). That is +5.0 ± 0.9 points over the
+**v0.2 default: ridge phase forecaster, 67.3% ± 0.5 of clicks within ±45° of the up-state at
+55 ms latency on all 153 Sleep-EDF nights (78 people, ages 25-101, held-out people, oracle
+gate).** It predicts the true phase at the moment the sound will play from the last 0.6-1 s of
+EEG (leaderboard/submissions/ridge_forecast.py, club leaderboard PR #1). Shipped weights:
+`slowphase/models/ridge_sleepedf_fpzcz_100hz_55ms.npz`, fit on all 153 nights (so any further
+Sleep-EDF score with these exact weights is in-sample; the 67.3% is from held-out splits).
+They are for 100 Hz and 55 ms: resample to 100 Hz, or refit with `scripts/train_ridge.py`
+for your latency. Streaming output is tested to equal the leaderboard harness click-for-click
+(`tests/test_ridge_equivalence.py`). `timer="echt"` keeps the v0.1 hybrid.
+
+v0.1 (flank + ecHT hybrid): 62.5% ± 3.1 at 55 ms on subjects 0-9. That is +5.0 ± 0.9 points over the
 rising-flank trigger alone, better in 20/20 splits.
 
 **All ages (153 nights, 78 people aged 25-101, 10 subject splits): hybrid 57.3% ± 0.8, +8.2 ± 0.6

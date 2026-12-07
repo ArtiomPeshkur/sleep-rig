@@ -23,7 +23,7 @@ def test_stream_matches_offline():
     off = score.clicks(w, "hyb_cross_100", target, L)
     offline = sorted((w["tr"][off >= 0] + off[off >= 0]).tolist())
     gate = (stage == 2) | (stage == 3)
-    pt = PhaseTargeter(fs, target_deg=-45.0, latency_s=L / fs)
+    pt = PhaseTargeter(fs, target_deg=-45.0, latency_s=L / fs, timer="echt")
     stream = []
     for a in range(0, x.size, 12):  # Muse-like 12-sample packets
         stream += [c.play_idx for c in pt.push(x[a:a + 12], gate[a:a + 12])]
@@ -39,7 +39,7 @@ def test_synthetic_hits_peak():
     rng = np.random.default_rng(0)
     f = 0.9 + 0.1 * np.sin(2 * np.pi * t / 300)
     x = -80 * np.cos(2 * np.pi * np.cumsum(f) / fs) + 10 * rng.standard_normal(t.size)
-    pt = PhaseTargeter(fs, latency_s=0.0, target_deg=0.0, pct=20, min_history=50)
+    pt = PhaseTargeter(fs, latency_s=0.0, target_deg=0.0, pct=20, min_history=50, timer="echt")
     clicks = pt.push(x)
     assert len(clicks) > 50
     phase = np.angle(np.exp(1j * 2 * np.pi * np.cumsum(f) / fs) * -1)  # phase of -cos -> peak at 0
