@@ -20,7 +20,12 @@ Install: `pip install git+https://github.com/ArtiomPeshkur/sleep-rig`
 
 **v0.1 default (flank + ecHT hybrid): 62.5% ± 3.1 of clicks within ±45° of the up-state at
 55 ms latency** (held-out people, Sleep-EDF subjects 0-9). That is +5.0 ± 0.9 points over the
-rising-flank trigger alone, better in 20/20 splits. Caveats below; all-ages run in progress.
+rising-flank trigger alone, better in 20/20 splits.
+
+**All ages (153 nights, 78 people aged 25-101, 10 subject splits): hybrid 57.3% ± 0.8, +8.2 ± 0.6
+points over the rising flank (10/10 splits), +10.5 on-target clicks per hour.** By age:
+62.9% (<=40), 60.1% (41-60), 53.6% (61-80), 50.9% (81+). Older sleepers stay the hard case.
+Gate = expert hypnogram (oracle) throughout; see caveats.
 
 Week 1 of the closed-loop acoustic stimulation (CLAS) rig: before the Muse S Athena arrives,
 measure offline how well different **causal** estimators time a click to the slow-wave up-state
@@ -64,6 +69,21 @@ subjects or of earlier waves the same night. **53.7% / 53.3% within ±45° at 55
 the hybrid on the same 20 splits (-8.5 points, worse in 20/20).** It is also below the plain
 rising flank. Kept here so nobody has to rerun it (`src/edm.py`, `src/edm_bench.py`,
 `results/edm_simplex.csv`).
+
+## All ages
+
+| age | trough + fixed delay | rising flank | ecHT 1 s | **hybrid** | hybrid on-target clicks/h |
+|---|---|---|---|---|---|
+| <=40 | 36.1 | 56.2 | 55.3 | **62.9** | 82 |
+| 41-60 | 34.9 | 52.0 | 53.9 | **60.1** | 80 |
+| 61-80 | 30.1 | 44.0 | 48.8 | **53.6** | 70 |
+| 81+ | 25.8 | 42.6 | 45.4 | **50.9** | 66 |
+| all | 32.1 | 49.1 | 51.2 | **57.3 ± 0.8** | 75 |
+
+% of clicks within ±45° at 55 ms, held-out subjects, mean of 10 splits (`src/score_ages.py`,
+`results/all_ages_splits.csv`). Closest published comparison: closed-loop-sleep Phase 0.7 with
+the same oracle gate and its ridge timing model, 56.1 ± 0.9 (its own arming and lockout, so not
+the same set of waves).
 
 ## Not a head-to-head with closed-loop-sleep's 61.8%
 
