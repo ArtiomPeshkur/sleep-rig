@@ -9,9 +9,9 @@ STAGE = {"Sleep stage W": 0, "Sleep stage 1": 1, "Sleep stage 2": 2,
 
 def find_nights(raw_dir):
     out = []
-    for psg in sorted(glob.glob(os.path.join(raw_dir, "SC4*E0-PSG.edf"))):
+    for psg in sorted(glob.glob(os.path.join(raw_dir, "SC4*0-PSG.edf"))):
         base = os.path.basename(psg)[:7]  # SC4ssN
-        hyp = glob.glob(os.path.join(raw_dir, base + "*-Hypnogram.edf"))
+        hyp = glob.glob(os.path.join(raw_dir, base[:6] + "*-Hypnogram.edf"))
         if hyp:
             out.append((base, psg, hyp[0]))
     return out

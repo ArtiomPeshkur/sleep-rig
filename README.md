@@ -102,7 +102,7 @@ denominator. The fair comparison is the next step: run my estimators inside thei
 
 ```
 pip install -r requirements.txt
-bash scripts/download_sleepedf.sh data/sedf           # ~1 GB, subjects 0-9
+bash scripts/download_sleepedf.sh data/sedf           # ~1 GB, subjects 0-9 (edit the SC40 prefix for all 153 nights, ~7 GB)
 python -I src/extract.py data/sedf cache waves        # ~2 min
 python -I src/score.py waves results/results_splits.csv              # ~8 min
 python -I src/figure.py waves results/results_splits.csv figures/fig_phase_benchmark.png
