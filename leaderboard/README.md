@@ -152,6 +152,14 @@ clicks per hour 92 vs 82. Ridge minus hybrid per subject: **+8.2 points, 95% boo
 [+7.0, +9.5], better in 10/10 subjects.** So the gain is not an artifact of looking at the 0-9
 splits twice. Caveats (2) and (3) still apply: same truth filter, same oracle gate, young adults.
 
+**All ages (153 nights, 78 subjects).** Run by the main benchmark thread with this harness:
+10 random half/half subject splits, 55 ms, oracle gate
+(`python -I leaderboard/run.py WORK/lb --nsplit 10 --expect-nights 0`, data prepared with the
+F/G-night fix in `src/data.py`). **ridge 67.3 ± 0.5% vs hybrid 57.1 ± 0.6%, +10.2 ± 0.2 points,
+better in 10/10 splits**; on-target clicks per hour 85 vs 73; both click ~87% of waves. The
+hybrid number matches the independent `src/score_ages.py` result (57.3%), so harness and
+scorer agree. Files: `results_allages/`.
+
 ## Files
 
 - `interface.py`: the `Estimator` base class and the data classes your code receives.

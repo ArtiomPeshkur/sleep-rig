@@ -1,0 +1,3 @@
+submission,author,latency_ms,hit,hit_sd,vs_ref,vs_ref_sd,better_than_ref,fired,on_target_h,mean_err,R,param_median,runtime_s
+ridge_forecast,ML baseline,55,67.329,0.472,10.237,0.236,10,86.747,85.420,-3.614,0.679,-0.175,1255.847
+hybrid_flank_echt,reference (v0.1),55,57.092,0.564,0.000,0.000,0,87.715,73.243,-11.874,0.590,-0.698,145.340

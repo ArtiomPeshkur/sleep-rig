@@ -119,7 +119,7 @@ def splits():
         out[Lms] = []
         for _ in range(NSPLIT):
             perm = rng.permutation(subj)
-            tr_s = set(perm[:5])
+            tr_s = set(perm[:len(perm) // 2])   # 5/5 for subjects 0-9
             out[Lms].append(([n for n in NIGHTS if n[3:5] in tr_s],
                              [n for n in NIGHTS if n[3:5] not in tr_s]))
     return out
@@ -158,9 +158,13 @@ def main():
     ap.add_argument("--only", default="", help="comma list of submission names")
     ap.add_argument("--nproc", type=int, default=os.cpu_count())
     ap.add_argument("--out", default=os.path.join(HERE, "results.csv"))
+    ap.add_argument("--nsplit", type=int, default=20, help="10 for the all-ages run")
+    ap.add_argument("--expect-nights", type=int, default=20, help="0 = any (all-ages run)")
     a = ap.parse_args()
     load_nights(a.lb_dir)
-    assert len(NIGHTS) == 20, f"expected 20 nights, found {len(NIGHTS)}"
+    globals()["NSPLIT"] = a.nsplit
+    if a.expect_nights:
+        assert len(NIGHTS) == a.expect_nights, f"expected {a.expect_nights} nights, found {len(NIGHTS)}"
     subs = load_submissions(set(a.only.split(",")) if a.only else None)
     sp = splits()
     rows, runtime = [], {}
