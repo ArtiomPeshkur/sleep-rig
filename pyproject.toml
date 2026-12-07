@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "slowphase"
+version = "0.1.0"
+description = "Causal slow-wave up-state targeting for closed-loop acoustic stimulation (streaming, ecHT + rising-flank)"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = ["numpy", "scipy"]
+
+[project.optional-dependencies]
+bench = ["mne>=1.6", "numba", "pandas", "matplotlib"]
+live = ["brainflow"]
+test = ["pytest"]
+
+[tool.setuptools]
+packages = ["slowphase"]

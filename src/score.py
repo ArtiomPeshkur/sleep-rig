@@ -3,6 +3,7 @@ import glob, os, sys, json
 import numpy as np
 
 W = {}
+if len(sys.argv) < 2: sys.argv.append(os.environ.get("WAVES_DIR", "waves"))
 for f in sorted(glob.glob(sys.argv[1] + "/*_waves.npz")):
     W[os.path.basename(f)[:7]] = dict(np.load(f))
 FS = 100

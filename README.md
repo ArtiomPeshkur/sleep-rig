@@ -1,5 +1,27 @@
 # sleep-rig: slow-wave phase estimator benchmark (Sleep-EDF, frontal EEG)
 
+Two things live here:
+
+- **`slowphase`**, a small MIT library: push EEG samples as they arrive, get back when to play a
+  click so it lands on the slow-wave up-state. Streaming output is tested to match the offline
+  benchmark click-for-click.
+- **The benchmark** that chose its method: 12 causal timing methods scored against offline
+  ground-truth phase on public sleep data.
+
+```python
+from slowphase import PhaseTargeter
+pt = PhaseTargeter(fs=256, latency_s=0.055)           # your measured EEG + audio latency
+for packet, in_nrem in stream:                         # e.g. 12-sample BLE packets
+    for click in pt.push(packet, gate_on=in_nrem):     # gate = your causal NREM detector
+        schedule_sound(at_sample=click.play_idx)
+```
+
+Install: `pip install git+https://github.com/ArtiomPeshkur/sleep-rig`
+
+**v0.1 default (flank + ecHT hybrid): 62.5% ± 3.1 of clicks within ±45° of the up-state at
+55 ms latency** (held-out people, Sleep-EDF subjects 0-9). That is +5.0 ± 0.9 points over the
+rising-flank trigger alone, better in 20/20 splits. Caveats below; all-ages run in progress.
+
 Week 1 of the closed-loop acoustic stimulation (CLAS) rig: before the Muse S Athena arrives,
 measure offline how well different **causal** estimators time a click to the slow-wave up-state
 (positive peak) on a forehead-like channel, with realistic end-to-end latency.

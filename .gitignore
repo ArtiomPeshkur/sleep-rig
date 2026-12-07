@@ -1,5 +1,6 @@
 data/
-cache/
-waves/
+cache
+waves
 __pycache__/
 *.pyc
+*.egg-info/
