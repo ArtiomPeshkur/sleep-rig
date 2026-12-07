@@ -109,6 +109,43 @@ including 81+ (39.9 vs 50.8).** Only the timing use was tested; using the bank t
 small waves in older sleepers (the original LIGO use) is still open. `src/template_bank.py`,
 `src/template_bench.py`, `results/template_bank.csv`.
 
+## Five untried ideas vs the Kalman tracker (2026-12-07): all lost or tied
+
+Subjects 0-9, 20 held-out splits, 55 ms, same harness; paired difference to kalman_oscillator
+(79.4%). `results/untried_ideas_55ms.csv`, files in `leaderboard/submissions/`.
+
+| entry | idea borrowed from | % within ±45° | vs Kalman (SD) | worse in |
+|---|---|---|---|---|
+| kalman_10s | warm-up 10 s instead of 3 s | 79.4 | 0.00 (0.00) | 0/20 (identical) |
+| kalman_imm | radar IMM: bank of 5 slow frequencies 0.6-1.35 Hz | 79.2 | -0.14 (0.08) | 19/20 |
+| kalman_local_freq | GPS FLL: slow frequency per wave from 10 s spectral peak | 78.8 | -0.56 (0.34) | 19/20 |
+| kalman_ridge | grey-box: Kalman state as extra ridge features | 77.8 | -1.54 (0.97) | 20/20 |
+| kalman_harmonic | 2nd-harmonic oscillator for wave asymmetry | 77.7 | -1.65 (0.18) | 20/20 |
+
+Reading: the single 0.9 Hz tracker is already at the optimum of this model family on this data;
+the filter converges in under 3 s, and adapting frequency per wave adds noise rather than
+removing lag. The grey-box loses because the ridge regression on (cos, sin) shrinks and blurs a
+phase that the Kalman already gets right. Do not spend more time on Kalman variants here; the
+remaining error is more likely in the truth definition, the gate, or the data.
+
+## Latency jitter and confidence gating (Kalman)
+
+`src/kalman_jitter_gate.py`, `results/kalman_jitter_gate.csv` (subjects 0-9, 20 splits, 55 ms).
+
+**Jitter:** the sound plays at click + 55 ms + e, e ~ N(0, sd), which the estimator does not know.
+Kalman 79.4 / 78.9 / 78.1 / 75.5% at sd 0 / 10 / 20 / 40 ms; hybrid 62.5 / 62.1 / 61.7 / 59.8;
+flank 57.5 / 57.2 / 56.8 / 54.7. At 40 ms jitter Kalman still leads the hybrid by +15.8 ± 2.0
+(min +12.6 across splits). Kalman loses the most points to jitter (-3.9 vs -2.7) because its
+clicks are the tightest, but its lead holds.
+
+**Gating (which waves to click):** keep a Kalman click only if the slow-oscillator amplitude at
+play time is >= the running median of earlier clicks that night (causal; first 50 kept).
+**86.3% within ±45° at half the dose (61 clicks/h), +7.0 ± 0.8 over all clicks, 20/20 splits**;
+a coin flip at the same dose gives 79.2, trough depth gives 79.7. The Kalman variance P is
+useless as a confidence signal: it reaches steady state and is identical for every wave.
+So: amplitude gating trades 45 on-target clicks/h for 7 points of precision. Which matters
+more (dose or precision) is a physiology question the benchmark cannot answer.
+
 ## All ages
 
 | age | trough + fixed delay | rising flank | ecHT 1 s | **hybrid** | hybrid on-target clicks/h |
