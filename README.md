@@ -146,6 +146,61 @@ useless as a confidence signal: it reaches steady state and is identical for eve
 So: amplitude gating trades 45 on-target clicks/h for 7 points of precision. Which matters
 more (dose or precision) is a physiology question the benchmark cannot answer.
 
+## Where the remaining error comes from (2026-12-07, round 2)
+
+**Truth ambiguity is a large part of it** (`src/error_sources.py`, subjects 0-9). An oracle that
+clicks exactly at the benchmark peak (0.5-2 Hz truth) is within ±45° of the peak under other
+defensible truths only 98.7% (0.5-2 Hz 4th order), 94.0% (0.5-4 Hz, Luna's SO band), 86.3%
+(0.3-4 Hz) and 64.5% (0.16-1.25 Hz SO band) of the time. Kalman scores 79.5 / 79.1 / 72.8 /
+71.4 / 56.8 under the same truths. So "the peak" is uncertain by roughly 6-14 points before
+any causal method starts; a paper should report at least two truths. Misses split 7.7% early,
+12.8% late; hit rate is 77% on the shallowest depth quartile vs 81% on the deepest, 77% in N2
+vs 81% in N3, and lowest for waves shorter than 0.8 s or longer than 1.6 s (77.5, 75.5%).
+
+**The oracle stage gate does not inflate timing accuracy** (`src/gate_variants.py`, s0-9,
+20 splits). Arming in any sleep stage (perfect sleep/wake detector, no NREM detector): Kalman
+78.0 (hybrid 60.4); arming everywhere, wake included: 80.0 (hybrid 62.4). But with no gate,
+79% of armed waves are outside N2/N3 (6.5% with the sleep-only gate). The gate decides
+*whether* clicking is safe, not how well it is timed.
+
+**Per-person calibration does not help** (`src/person_calib.py`, all 75 people with 2 nights).
+Tuning the click target (or target + slow frequency) on a person's other night scores 76.8%
+vs 77.5% for the population target, -0.6 ± 0.2 SE, better for 20/75 people. Even the best
+target chosen on the test night itself only reaches 79.0. People's best targets differ by just
+5.8° SD. Skip the calibration night. (Subjects 0-9 alone: +0.1, 5/10.)
+
+**Spindle coupling phase IS a stable personal trait** (`src/coupling_stability.py`, own
+implementation, Fpz-Cz, all ages). Preferred SO phase of spindle peaks: population mean -21°
+(rising flank just before the peak), circular SD 75° across nights. For the 75 people with two
+nights, night 2 is a median 25° from their own night 1, vs 50° from the population mean and
+72° from another person; own night 1 is closer for 58/75; circular correlation r = 0.78
+(permutation p = 0.0002; young subjects 0-9: r = 0.95). Coupling strength is weak (median MVL
+0.13) and less stable (r = 0.41). One night (SC4762E, MVL 0.99) looks like an artifact.
+Caveat: both Sleep-EDF nights used the same recording setup, so "person" and "electrode
+placement" are confounded.
+
+**The tracker can aim at any phase, if the flank gate is removed** (`src/aim_and_dose.py`, all
+153 nights, aim tuned on even subjects, scored on odd and vice versa). With the rising-flank
+gate, accuracy falls off before the peak: 77.7 (0°), 74.7 (-30°), 65.3 (-60°), 57.6 (-90°),
+42.3 (-150°), because the flank comes too late to aim early. Arming at the trough instead:
+81.0 (-120°), 82.0 (-90°), 79.7 (-60°), 76.2 (-30°), 72.1 (0°). So per-person
+spindle-phase targeting is technically possible: flank gate for targets near the peak, trough
+gate for earlier ones. Whether it changes memory or spindles is untested anywhere we know of.
+
+**Amplitude gating dose curve** (all 153 nights, aim -30°, causal running quantile):
+
+| keep clicks with amplitude >= quantile | 0 | 0.2 | 0.4 | 0.5 | 0.6 | 0.7 | 0.8 | 0.9 |
+|---|---|---|---|---|---|---|---|---|
+| % within ±45° | 77.7 | 81.7 | 84.0 | 84.6 | 85.2 | 85.3 | 84.9 | 82.8 |
+| clicks / h N2+N3 | 121 | 97 | 74 | 63 | 52 | 41 | 31 | 21 |
+| on-target clicks / h | 94 | 79 | 62 | 53 | 44 | 35 | 26 | 17 |
+
+Precision saturates at ~85% from q = 0.5; past that you only lose dose. q = 0.4 is the knee.
+
+Not run: a particle filter. The tracker's model is linear-Gaussian, where a particle filter
+gives the same answer as the Kalman filter; it only helps with a nonlinear model, and the
+harmonic-shape model (the obvious nonlinearity) already lost.
+
 ## All ages
 
 | age | trough + fixed delay | rising flank | ecHT 1 s | **hybrid** | hybrid on-target clicks/h |
