@@ -1,5 +1,6 @@
 """All-ages run: tune on train subjects, score held-out subjects, break down by age."""
 import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, pandas as pd
 sys.argv = [sys.argv[0], sys.argv[1]] + sys.argv[2:]
 import score as S

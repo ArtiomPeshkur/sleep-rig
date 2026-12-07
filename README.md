@@ -20,7 +20,12 @@ Install: `pip install git+https://github.com/ArtiomPeshkur/sleep-rig`
 
 **v0.1 default (flank + ecHT hybrid): 62.5% ± 3.1 of clicks within ±45° of the up-state at
 55 ms latency** (held-out people, Sleep-EDF subjects 0-9). That is +5.0 ± 0.9 points over the
-rising-flank trigger alone, better in 20/20 splits. Caveats below; all-ages run in progress.
+rising-flank trigger alone, better in 20/20 splits.
+
+**All ages (153 nights, 78 people aged 25-101, 10 subject splits): hybrid 57.3% ± 0.8, +8.2 ± 0.6
+points over the rising flank (10/10 splits), +10.5 on-target clicks per hour.** By age:
+62.9% (<=40), 60.1% (41-60), 53.6% (61-80), 50.9% (81+). Older sleepers stay the hard case.
+Gate = expert hypnogram (oracle) throughout; see caveats.
 
 Week 1 of the closed-loop acoustic stimulation (CLAS) rig: before the Muse S Athena arrives,
 measure offline how well different **causal** estimators time a click to the slow-wave up-state
@@ -65,6 +70,30 @@ the hybrid on the same 20 splits (-8.5 points, worse in 20/20).** It is also bel
 rising flank. Kept here so nobody has to rerun it (`src/edm.py`, `src/edm_bench.py`,
 `results/edm_simplex.csv`).
 
+## Negative result: gravitational-wave-style template bank (timing)
+
+A LIGO-style bank of 25 time-stretched copies of the mean slow wave, matched to each wave from
+0.4 s before its trough up to the rising flank, predicting the up-state from the best match.
+**46.1% vs 56.9% for the hybrid, all ages, same 10 splits; it also loses in every age band,
+including 81+ (39.9 vs 50.8).** Only the timing use was tested; using the bank to *detect*
+small waves in older sleepers (the original LIGO use) is still open. `src/template_bank.py`,
+`src/template_bench.py`, `results/template_bank.csv`.
+
+## All ages
+
+| age | trough + fixed delay | rising flank | ecHT 1 s | **hybrid** | hybrid on-target clicks/h |
+|---|---|---|---|---|---|
+| <=40 | 36.1 | 56.2 | 55.3 | **62.9** | 82 |
+| 41-60 | 34.9 | 52.0 | 53.9 | **60.1** | 80 |
+| 61-80 | 30.1 | 44.0 | 48.8 | **53.6** | 70 |
+| 81+ | 25.8 | 42.6 | 45.4 | **50.9** | 66 |
+| all | 32.1 | 49.1 | 51.2 | **57.3 ± 0.8** | 75 |
+
+% of clicks within ±45° at 55 ms, held-out subjects, mean of 10 splits (`src/score_ages.py`,
+`results/all_ages_splits.csv`). Closest published comparison: closed-loop-sleep Phase 0.7 with
+the same oracle gate and its ridge timing model, 56.1 ± 0.9 (its own arming and lockout, so not
+the same set of waves).
+
 ## Not a head-to-head with closed-loop-sleep's 61.8%
 
 Their 61.8% uses 153 nights of all ages, a learned causal stage gate, the 2-minute sustain rule
@@ -102,7 +131,7 @@ denominator. The fair comparison is the next step: run my estimators inside thei
 
 ```
 pip install -r requirements.txt
-bash scripts/download_sleepedf.sh data/sedf           # ~1 GB, subjects 0-9
+bash scripts/download_sleepedf.sh data/sedf           # ~1 GB, subjects 0-9 (edit the SC40 prefix for all 153 nights, ~7 GB)
 python -I src/extract.py data/sedf cache waves        # ~2 min
 python -I src/score.py waves results/results_splits.csv              # ~8 min
 python -I src/figure.py waves results/results_splits.csv figures/fig_phase_benchmark.png
