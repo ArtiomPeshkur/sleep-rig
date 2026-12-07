@@ -17,7 +17,7 @@ live = ["brainflow"]
 test = ["pytest"]
 
 [tool.setuptools]
-packages = ["slowphase"]
+packages = ["slowphase", "trial"]
 
 [tool.setuptools.package-data]
 slowphase = ["models/*.npz"]
