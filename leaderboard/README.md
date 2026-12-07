@@ -210,7 +210,9 @@ none). Subjects 0-9, 20 splits; hybrid = 62.5% at 55 ms.
 | ext_etp_opitz | ETP as published (learned cycle, last peak + cycle) | | 37.6 (1.7) | | -24.8, 0/20 |
 
 Untouched subjects 10-19 (`holdout.py`, 55 ms): ext_eegepe_mcintosh_v2 75.2% vs hybrid 62.6%,
-+12.6 [95% CI +11.3, +14.0], 10/10 subjects. Ranking at 55 ms: kalman 79.4 > McIntosh linear
++12.6 [95% CI +11.3, +14.0], 10/10 subjects. All ages (153 nights, 10 half/half splits, 55 ms; run by
+the main benchmark thread): McIntosh linear 71.4 ± 0.3% (86% clicked, 90 on-target/h) vs kalman
+77.7 ± 0.4%, ridge 67.3%, hybrid 57.1%; kalman - McIntosh +6.3 ± 0.3, 10/10. Ranking at 55 ms: kalman 79.4 > McIntosh linear
 74.9 > ridge 71.0 > hybrid 62.5 > everything else. Pattern: methods that **predict the phase at
 play time** (Kalman state rotation, learned linear maps) beat methods that **estimate the phase
 now** and react (Hilbert variants, ETP, wavelets). Calibration of ecHT cannot change the score
