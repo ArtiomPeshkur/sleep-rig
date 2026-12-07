@@ -2,6 +2,7 @@
 from .stream import PhaseTargeter, Click
 from .echt import ECHT
 from .ridge import RidgeModel
+from .kalman import KalmanOscillator
 
-__all__ = ["PhaseTargeter", "Click", "ECHT", "RidgeModel"]
-__version__ = "0.2.0"
+__all__ = ["PhaseTargeter", "Click", "ECHT", "RidgeModel", "KalmanOscillator"]
+__version__ = "0.3.0"

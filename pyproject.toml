@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "slowphase"
-version = "0.2.0"
+version = "0.3.0"
 description = "Causal slow-wave up-state targeting for closed-loop acoustic stimulation (streaming; ridge phase forecaster, ecHT)"
 readme = "README.md"
 license = "MIT"

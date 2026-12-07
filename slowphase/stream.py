@@ -7,7 +7,10 @@ Pipeline (all causal):
   3. wait for the rising flank (signal back up to `rise` x |trough depth|)
   4. from the flank on, every sample, estimate the phase and click as soon as it enters
      [target, target + 90 deg); the sound plays `latency_s` later.
-       timer="ridge" (default): a ridge model predicts the true phase AT PLAY TIME
+       timer="kalman" (default): Kalman-tracked slow oscillator rotated forward by the latency
+         (slowphase/kalman.py; 77.7% at 55 ms, all 153 Sleep-EDF nights, held-out people;
+         no learned weights, any latency). target -30 deg.
+       timer="ridge": a ridge model predicts the true phase AT PLAY TIME
          (slowphase/ridge.py; 67.3% within +-45 deg at 55 ms, all 153 Sleep-EDF nights,
          held-out people). Shipped weights: 100 Hz, Fpz-Cz, 55 ms. target -10 deg.
        timer="echt": ecHT phase of the raw signal NOW (57.3%). target -45 deg at 55 ms.
@@ -20,6 +23,7 @@ from scipy import signal
 
 from .echt import ECHT
 from .ridge import RidgeModel
+from .kalman import KalmanOscillator
 
 
 @dataclass
@@ -38,7 +42,7 @@ class PhaseTargeter:
     def __init__(self, fs: float, target_deg: float | None = None, latency_s: float = 0.055,
                  window_s: float = 1.0, pct: float = 5.0, rise: float = 0.5,
                  horizon_s: float = 1.5, refractory_s: float = 2.5, min_history: int = 200,
-                 band=(0.5, 2.0), timer: str = "ridge", model: str | None = None):
+                 band=(0.5, 2.0), timer: str = "kalman", model: str | None = None):
         self.fs = fs
         self.timer = timer
         self.lat = int(round(latency_s * fs))
@@ -53,11 +57,18 @@ class PhaseTargeter:
                                  "refit for yours (scripts/train_ridge.py) or use timer='echt'")
             self.target = np.deg2rad(-10.0 if target_deg is None else target_deg)
             nbuf = max(self.echt.n, self.model.history)
+        elif timer == "kalman":
+            if abs(fs - 100.0) > 1e-6:
+                import warnings
+                warnings.warn("Kalman constants were validated at 100 Hz only")
+            self.kal = KalmanOscillator(fs, self.lat)
+            self.target = np.deg2rad(-30.0 if target_deg is None else target_deg)
+            nbuf = max(self.echt.n, self.kal.history)
         elif timer == "echt":
             self.target = np.deg2rad(-45.0 if target_deg is None else target_deg)
             nbuf = self.echt.n
         else:
-            raise ValueError("timer must be 'ridge' or 'echt'")
+            raise ValueError("timer must be 'kalman', 'ridge' or 'echt'")
         self.sos = signal.butter(2, band, btype="band", fs=fs, output="sos")
         self.zi = np.zeros((self.sos.shape[0], 2))
         self.pct, self.rise, self.min_hist = pct, rise, min_history
@@ -96,17 +107,21 @@ class PhaseTargeter:
 
     def _step(self, i, v, on):
         click = None
-        # pending wave: wait for flank, then ecHT crossing
+        # pending wave: wait for the flank, then the phase crossing
         if self.pending is not None:
             t0, depth, flank = self.pending
             j = i - t0
             if j >= self.H:
                 self.pending = None
             else:
+                if self.timer == "kalman":
+                    self.kal.update(self.kst, self.buf[-1])
                 if not flank and v >= self.rise * abs(depth):
                     flank = True
                 if flank and i >= self.buf.size:
-                    if self.timer == "ridge":
+                    if self.timer == "kalman":
+                        ph = self.kal.phase_at_play(self.kst)
+                    elif self.timer == "ridge":
                         ph = self.model.phase_at_play(self.buf[None, :], self.bbuf[None, :],
                                                       np.array([depth]), j)[0]
                     else:
@@ -129,6 +144,8 @@ class PhaseTargeter:
                         and v > self.prev and self.cur_min <= self.thr and i - self.last_arm > self.refr):
                     self.pending = (i, self.cur_min, False)
                     self.last_arm = i
+                    if self.timer == "kalman":
+                        self.kst = self.kal.start(self.buf[-self.kal.history:], self.cur_min)
                     self.armed_hw = True
                 if v >= 0:
                     self.in_neg = False

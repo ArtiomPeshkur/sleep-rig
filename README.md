@@ -18,7 +18,16 @@ for packet, in_nrem in stream:                         # e.g. 12-sample BLE pack
 
 Install: `pip install git+https://github.com/ArtiomPeshkur/sleep-rig`
 
-**v0.2 default: ridge phase forecaster, 67.3% ± 0.5 of clicks within ±45° of the up-state at
+**v0.3 default: Kalman oscillator tracker, 77.7% ± 0.4 of clicks within ±45° of the up-state at
+55 ms latency on all 153 Sleep-EDF nights (held-out people, oracle gate), +20.7 points over the
+v0.1 hybrid in 10/10 splits, 94 on-target clicks per hour.** Borrowed from GPS carrier tracking:
+the raw EEG is modelled as a slow (0.9 Hz) plus a fast (11 Hz) damped rotating oscillator, a
+Kalman filter tracks them, and the slow one is rotated forward by the latency to give the phase
+when the sound plays (`slowphase/kalman.py`; club leaderboard PR #2). No learned weights, works
+for any latency; constants validated at 100 Hz only. Streaming output equals the leaderboard
+harness click-for-click (`tests/test_kalman_equivalence.py`).
+
+v0.2: ridge phase forecaster (`timer="ridge"`), 67.3% ± 0.5 of clicks within ±45° of the up-state at
 55 ms latency on all 153 Sleep-EDF nights (78 people, ages 25-101, held-out people, oracle
 gate).** It predicts the true phase at the moment the sound will play from the last 0.6-1 s of
 EEG (leaderboard/submissions/ridge_forecast.py, club leaderboard PR #1). Shipped weights:
@@ -27,6 +36,11 @@ Sleep-EDF score with these exact weights is in-sample; the 67.3% is from held-ou
 They are for 100 Hz and 55 ms: resample to 100 Hz, or refit with `scripts/train_ridge.py`
 for your latency. Streaming output is tested to equal the leaderboard harness click-for-click
 (`tests/test_ridge_equivalence.py`). `timer="echt"` keeps the v0.1 hybrid.
+
+Forecast confidence: keeping only ridge clicks whose (cos, sin) output vector is at least the
+running median length that night gives 83.2% within ±45° at half the dose (subjects 0-19,
+5 splits; `src/ridge_confidence.py`, `results/ridge_confidence_s0-19.csv`); trough-depth
+selection at a similar rule gives 71.0%.
 
 v0.1 (flank + ecHT hybrid): 62.5% ± 3.1 at 55 ms on subjects 0-9. That is +5.0 ± 0.9 points over the
 rising-flank trigger alone, better in 20/20 splits.

@@ -38,7 +38,7 @@ def test_stream_matches_leaderboard():
     n = np.load(NIGHT)
     x, stage = n["x"], n["stage"]
     gate = (stage == 2) | (stage == 3)
-    pt = PhaseTargeter(100.0)  # default: ridge, 55 ms
+    pt = PhaseTargeter(100.0, timer="ridge")  # 55 ms
     stream = []
     for a in range(0, x.size, 12):
         stream += [c.play_idx for c in pt.push(x[a:a + 12], gate[a:a + 12])]
