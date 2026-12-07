@@ -1,0 +1,80 @@
+# sleep-rig: slow-wave phase estimator benchmark (Sleep-EDF, frontal EEG)
+
+Week 1 of the closed-loop acoustic stimulation (CLAS) rig: before the Muse S Athena arrives,
+measure offline how well different **causal** estimators time a click to the slow-wave up-state
+(positive peak) on a forehead-like channel, with realistic end-to-end latency.
+
+## Result (2026-12-07, v0)
+
+At 55 ms latency (Bluetooth EEG + wired audio, the same assumption as closed-loop-sleep),
+held-out people, 20 random 5/5 subject splits:
+
+| method | % within ±45° (SD) | 0 ms | 100 ms | waves clicked | on-target clicks / h N2+N3 | mean error | R |
+|---|---|---|---|---|---|---|---|
+| Rising flank (r=0.5) + delay | **57.5** (3.6) | 56.8 | 56.6 | 88% | 73 | -17° | 0.63 |
+| ecHT 1.0 s window | **55.6** (3.0) | 58.9 | 53.0 | 100% | 80 | -9° | 0.54 |
+| ecHT 1.5 s window | **54.1** (2.8) | 60.6 | 50.2 | 100% | 78 | -5° | 0.52 |
+| ecHT 2.0 s window | **50.6** (3.4) | 56.0 | 47.3 | 100% | 73 | -11° | 0.49 |
+| AR forecast at flank | **43.3** (1.4) | 38.4 | 42.9 | 87% | 54 | -14° | 0.34 |
+| Phase-locked loop | **41.1** (3.3) | 41.0 | 40.5 | 100% | 59 | -22° | 0.37 |
+| Trough + fixed delay | **36.3** (3.0) | 36.0 | 36.5 | 100% | 52 | -24° | 0.30 |
+| AR forecast at trough | **27.1** (0.7) | 27.2 | 27.1 | 100% | 39 | -53° | 0.13 |
+
+- **Best hit rate: rising-flank trigger, 57.5% ± 3.6 within ±45°** (chance 25%).
+- **ecHT (1 s window) clicks 7.2 ± 1.3 more on-target waves per hour** than the rising flank
+  (80 vs 73, better in 20/20 splits) at a 1.9 ± 1.1 point lower hit rate (lower in 20/20),
+  because it clicks every armed wave while the flank rule skips the 12% that never climb.
+- ecHT is the best at **0 ms latency** (1.5 s window: 60.6%) but loses ~5-10 points per 50 ms of
+  latency; the rising flank is flat from 0 to 100 ms. So latency decides which one to use.
+- The trough + fixed delay baseline (36.3%) reproduces closed-loop-sleep's Phase 0 number
+  (35.5-41.5%), which is the main sanity check that the scoring matches theirs.
+- My PLL (41%) and AR-forecast (27-43%) are weak. That is likely my implementation (one
+  untuned gain set; AR fit on 25 Hz decimated data), not proof that the methods are bad.
+  Ferster et al. 2022 got >70% up-phase triggers with a PLL and a phase vocoder on Fpz-M2.
+
+![benchmark](figures/fig_phase_benchmark.png)
+
+## Not a head-to-head with closed-loop-sleep's 61.8%
+
+Their 61.8% uses 153 nights of all ages, a learned causal stage gate, the 2-minute sustain rule
+and a ridge timing model. Here: 20 nights of 10 people aged 25-34 (young people are the easy
+case in their own age table), the **expert hypnogram as the gate (oracle)**, no sustain rule,
+and ~145 armed waves per hour of N2+N3 (theirs ~22-66). Different selection = different
+denominator. The fair comparison is the next step: run my estimators inside their pipeline.
+
+## Method
+
+- Data: Sleep-EDF Expanded, Sleep Cassette SC4001-SC4092 (subjects 0-9, 2 nights each),
+  EEG Fpz-Cz, 100 Hz, from PhysioNet's AWS open-data mirror (`physionet-open` bucket).
+- Ground truth: zero-phase 2nd-order Butterworth 0.5-2 Hz (`sosfiltfilt`) + Hilbert on the
+  whole night. Phase 0 = positive peak. Score = true phase at the moment the click plays.
+- Arming (shared by all methods): causal 0.5-2 Hz Butterworth; inside hypnogram N2/N3, a
+  trough deeper than the 5th percentile of all earlier negative half-waves that night
+  (adaptive, per person); 2.5 s refractory. Each method then decides when to click within
+  1.5 s; it may skip.
+- Estimators: trough + fixed delay; rising flank at +0.5 x trough depth + delay; 2nd-order PLL
+  on the causal band-pass (0.3 Hz loop bandwidth); endpoint-corrected Hilbert transform
+  (Schreglmann et al. 2021) on 1.0/1.5/2.0 s raw windows; Zrenner-style AR forecast of the
+  next peak. One parameter per method (delay or target phase) tuned on training subjects.
+- Latency: click plays L ms after the last sample used; L = 0, 55, 100 ms, no jitter.
+
+## Next
+
+1. Fair comparison: plug ecHT / flank into closed-loop-sleep's pipeline (same gate, all 153
+   nights, all ages).
+2. ecHT + flank hybrid (flank arms, ecHT phase + instantaneous frequency schedules) and a
+   confidence filter on ecHT amplitude.
+3. Fix the PLL (gain sweep) and AR (no decimation, Burg fit) before calling them weak.
+4. Latency jitter; Muse Athena montage once the band arrives (record nights with no sound).
+
+## Reproduce
+
+```
+pip install -r requirements.txt
+bash scripts/download_sleepedf.sh data/sedf           # ~1 GB, subjects 0-9
+python -I src/extract.py data/sedf cache waves        # ~2 min
+python -I src/score.py waves results/results_splits.csv              # ~8 min
+python -I src/figure.py waves results/results_splits.csv figures/fig_phase_benchmark.png
+```
+
+Not a medical device. No claim that stimulation improves sleep.
