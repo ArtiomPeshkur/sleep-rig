@@ -56,6 +56,15 @@ held-out people, 20 random 5/5 subject splits:
 
 ![benchmark](figures/fig_phase_benchmark.png)
 
+## Negative result: ecology-style simplex forecasting
+
+Sugihara's simplex projection (find the 16 most similar past waves by their last 0.6 s, average
+their hindsight time-to-peak) was tested as a timing method, with a library of training
+subjects or of earlier waves the same night. **53.7% / 53.3% within ±45° at 55 ms vs 62.1% for
+the hybrid on the same 20 splits (-8.5 points, worse in 20/20).** It is also below the plain
+rising flank. Kept here so nobody has to rerun it (`src/edm.py`, `src/edm_bench.py`,
+`results/edm_simplex.csv`).
+
 ## Not a head-to-head with closed-loop-sleep's 61.8%
 
 Their 61.8% uses 153 nights of all ages, a learned causal stage gate, the 2-minute sustain rule
