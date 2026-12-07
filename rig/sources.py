@@ -191,6 +191,12 @@ def read_recording(stem: str):
     return h, a
 
 
+def load_recording(stem: str) -> dict:
+    """Dict form: data = rows [arrival_t, sample_idx, ch...], channels, fs, header."""
+    h, a = read_recording(stem)
+    return {"data": a, "channels": h["columns"][2:], "fs": h["fs"], "header": h}
+
+
 class RecordingSource:
     """Replays a rig recording with its real packet arrival times (re-run a night offline)."""
 

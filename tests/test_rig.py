@@ -91,6 +91,9 @@ def test_recording_roundtrip(tmp_path):
     chunks = list(RecordingSource(stem))
     assert len(chunks) == 5 and chunks[2][1] == pytest.approx(1.1)
     assert np.allclose(chunks[3][0]["TP9"], np.arange(36, 48))
+    from rig.sources import load_recording
+    d = load_recording(stem)
+    assert d["channels"] == ["TP9", "TP10"] and d["fs"] == 256.0 and d["data"].shape == (60, 4)
 
 
 def test_heuristic_gate_runs():
