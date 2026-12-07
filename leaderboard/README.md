@@ -191,6 +191,33 @@ zero-phase 0.3-4 Hz Butterworth + Hilbert instead of 0.5-2 Hz (ridge retrained o
 hybrid +28.2 (20/20). All methods lose points with a wider band (the phase is noisier), but the
 oscillator model loses the least, so its lead is not an artifact of the 0.5-2 Hz definition.
 
+## Other groups' methods (external entries, 2026-12-07)
+
+Each entry re-implements a published, open-source real-time phase method in this harness. No
+external code was copied: methods were ported to numpy from code or paper, licence recorded in
+each file. Constants were set before scoring (adapted to the 0.5-2 Hz band where the authors gave
+none). Subjects 0-9, 20 splits; hybrid = 62.5% at 55 ms.
+
+| entry | source (licence) | 0 ms | 55 ms (SD) | 100 ms | vs hybrid at 55 ms |
+|---|---|---|---|---|---|
+| ext_eegepe_mcintosh_v2 | McIntosh & Sajda 2020 JNE, py_eegepe linear predictor (MIT) | | **74.9** (2.1) | | +12.4, 20/20 |
+| ext_cecht_osmers | calibrated ecHT, Osmers (BSD-3 + no-profit/no-military clause) | 62.2 | 60.8 (3.1) | 57.2 | -1.7, 0/20 |
+| wavelet_extrapolate | TWave-style Morlet + extrapolation, from paper (ptas_benchmarks has no licence) | | 56.2 (2.7) | | -6.3 |
+| ext_causal_phase_chen | Chen streaming cecHT, flank skeleton (BSD-3) | 53.7 | 55.9 (3.6) | 56.1 | -6.6, 0/20 |
+| ext_eegepe_mcintosh | py_eegepe FIR + Hilbert + group-delay push (MIT) | | 49.1 (2.7) | | -13.4, 0/20 |
+| ext_etp_opitz_v2 | ETP (Shirinpour 2020 JNE) + flank gate (MIT) | | 44.8 (1.9) | | -17.7, 0/20 |
+| ext_causal_phase_chen_crossing | Chen's own positive-crossing trigger, no gate | 44.1 | 42.7 (3.3) | 41.3 | -19.8, 0/20 |
+| ext_etp_opitz | ETP as published (learned cycle, last peak + cycle) | | 37.6 (1.7) | | -24.8, 0/20 |
+
+Untouched subjects 10-19 (`holdout.py`, 55 ms): ext_eegepe_mcintosh_v2 75.2% vs hybrid 62.6%,
++12.6 [95% CI +11.3, +14.0], 10/10 subjects. Ranking at 55 ms: kalman 79.4 > McIntosh linear
+74.9 > ridge 71.0 > hybrid 62.5 > everything else. Pattern: methods that **predict the phase at
+play time** (Kalman state rotation, learned linear maps) beat methods that **estimate the phase
+now** and react (Hilbert variants, ETP, wavelets). Calibration of ecHT cannot change the score
+here because its gain is a constant phase shift that the tuned target absorbs.
+Fidelity notes are in each file's docstring (e.g. McIntosh GRU/MLP not ported; Chen's 250 Hz
+resampler omitted; Osmers' window/band extrapolated from his alpha settings).
+
 ## Files
 
 - `interface.py`: the `Estimator` base class and the data classes your code receives.
