@@ -1,0 +1,6 @@
+threshold,kalman_oscillator,ext_eegepe_mcintosh_v2,kalman_minus_ext_eegepe_mcintosh_v2,ridge_forecast,kalman_minus_ridge_forecast,hybrid_flank_echt,kalman_minus_hybrid_flank_echt,echt_1s,kalman_minus_echt_1s,clicked_kalman
+p5 (default),79.4,74.9,+4.4 (20/20),71.0,+8.4 (20/20),62.5,+16.9 (20/20),55.6,+23.8 (20/20),85.0
+p15,76.9,72.6,+4.3 (20/20),68.0,+8.9 (20/20),59.6,+17.3 (20/20),53.6,+23.3 (20/20),86.0
+p30,73.8,69.8,+3.9 (5/5),64.4,+9.3 (5/5),57.6,+16.2 (10/10),51.9,+21.9 (10/10),87.0
+p50,70.9,67.2,+3.8 (5/5),61.8,+9.1 (5/5),56.6,+14.3 (10/10),51.3,+19.6 (10/10),87.0
+none,66.9,64.0,+2.9 (5/5),54.9,+12.0 (5/5),54.5,+12.4 (10/10),51.2,+15.7 (10/10),90.0

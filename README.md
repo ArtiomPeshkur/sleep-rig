@@ -18,6 +18,11 @@ for packet, in_nrem in stream:                         # e.g. 12-sample BLE pack
 
 Install: `pip install git+https://github.com/ArtiomPeshkur/sleep-rig`
 
+**Live rig (Muse S Athena → click):** `rig/` wraps slowphase with a BrainFlow/LSL source,
+a 256→100 Hz resampler, a crude sleep gate, a drift-tracking clock, wired-audio playback,
+latency tests and a Sleep-EDF replay mode. Not yet run on the band; see
+[rig/README.md](rig/README.md).
+
 **v0.3 default: Kalman oscillator tracker, 77.7% ± 0.4 of clicks within ±45° of the up-state at
 55 ms latency on all 153 Sleep-EDF nights (held-out people, oracle gate), +20.7 points over the
 v0.1 hybrid in 10/10 splits, 94 on-target clicks per hour.** Borrowed from GPS carrier tracking:
@@ -116,6 +121,98 @@ A LIGO-style bank of 25 time-stretched copies of the mean slow wave, matched to 
 including 81+ (39.9 vs 50.8).** Only the timing use was tested; using the bank to *detect*
 small waves in older sleepers (the original LIGO use) is still open. `src/template_bank.py`,
 `src/template_bench.py`, `results/template_bank.csv`.
+
+## Five untried ideas vs the Kalman tracker (2026-12-07): all lost or tied
+
+Subjects 0-9, 20 held-out splits, 55 ms, same harness; paired difference to kalman_oscillator
+(79.4%). `results/untried_ideas_55ms.csv`, files in `leaderboard/submissions/`.
+
+| entry | idea borrowed from | % within ±45° | vs Kalman (SD) | worse in |
+|---|---|---|---|---|
+| kalman_10s | warm-up 10 s instead of 3 s | 79.4 | 0.00 (0.00) | 0/20 (identical) |
+| kalman_imm | radar IMM: bank of 5 slow frequencies 0.6-1.35 Hz | 79.2 | -0.14 (0.08) | 19/20 |
+| kalman_local_freq | GPS FLL: slow frequency per wave from 10 s spectral peak | 78.8 | -0.56 (0.34) | 19/20 |
+| kalman_ridge | grey-box: Kalman state as extra ridge features | 77.8 | -1.54 (0.97) | 20/20 |
+| kalman_harmonic | 2nd-harmonic oscillator for wave asymmetry | 77.7 | -1.65 (0.18) | 20/20 |
+
+Reading: the single 0.9 Hz tracker is already at the optimum of this model family on this data;
+the filter converges in under 3 s, and adapting frequency per wave adds noise rather than
+removing lag. The grey-box loses because the ridge regression on (cos, sin) shrinks and blurs a
+phase that the Kalman already gets right. Do not spend more time on Kalman variants here; the
+remaining error is more likely in the truth definition, the gate, or the data.
+
+## Latency jitter and confidence gating (Kalman)
+
+`src/kalman_jitter_gate.py`, `results/kalman_jitter_gate.csv` (subjects 0-9, 20 splits, 55 ms).
+
+**Jitter:** the sound plays at click + 55 ms + e, e ~ N(0, sd), which the estimator does not know.
+Kalman 79.4 / 78.9 / 78.1 / 75.5% at sd 0 / 10 / 20 / 40 ms; hybrid 62.5 / 62.1 / 61.7 / 59.8;
+flank 57.5 / 57.2 / 56.8 / 54.7. At 40 ms jitter Kalman still leads the hybrid by +15.8 ± 2.0
+(min +12.6 across splits). Kalman loses the most points to jitter (-3.9 vs -2.7) because its
+clicks are the tightest, but its lead holds.
+
+**Gating (which waves to click):** keep a Kalman click only if the slow-oscillator amplitude at
+play time is >= the running median of earlier clicks that night (causal; first 50 kept).
+**86.3% within ±45° at half the dose (61 clicks/h), +7.0 ± 0.8 over all clicks, 20/20 splits**;
+a coin flip at the same dose gives 79.2, trough depth gives 79.7. The Kalman variance P is
+useless as a confidence signal: it reaches steady state and is identical for every wave.
+So: amplitude gating trades 45 on-target clicks/h for 7 points of precision. Which matters
+more (dose or precision) is a physiology question the benchmark cannot answer.
+
+## Where the remaining error comes from (2026-12-07, round 2)
+
+**Truth ambiguity is a large part of it** (`src/error_sources.py`, subjects 0-9). An oracle that
+clicks exactly at the benchmark peak (0.5-2 Hz truth) is within ±45° of the peak under other
+defensible truths only 98.7% (0.5-2 Hz 4th order), 94.0% (0.5-4 Hz, Luna's SO band), 86.3%
+(0.3-4 Hz) and 64.5% (0.16-1.25 Hz SO band) of the time. Kalman scores 79.5 / 79.1 / 72.8 /
+71.4 / 56.8 under the same truths. So "the peak" is uncertain by roughly 6-14 points before
+any causal method starts; a paper should report at least two truths. Misses split 7.7% early,
+12.8% late; hit rate is 77% on the shallowest depth quartile vs 81% on the deepest, 77% in N2
+vs 81% in N3, and lowest for waves shorter than 0.8 s or longer than 1.6 s (77.5, 75.5%).
+
+**The oracle stage gate does not inflate timing accuracy** (`src/gate_variants.py`, s0-9,
+20 splits). Arming in any sleep stage (perfect sleep/wake detector, no NREM detector): Kalman
+78.0 (hybrid 60.4); arming everywhere, wake included: 80.0 (hybrid 62.4). But with no gate,
+79% of armed waves are outside N2/N3 (6.5% with the sleep-only gate). The gate decides
+*whether* clicking is safe, not how well it is timed.
+
+**Per-person calibration does not help** (`src/person_calib.py`, all 75 people with 2 nights).
+Tuning the click target (or target + slow frequency) on a person's other night scores 76.8%
+vs 77.5% for the population target, -0.6 ± 0.2 SE, better for 20/75 people. Even the best
+target chosen on the test night itself only reaches 79.0. People's best targets differ by just
+5.8° SD. Skip the calibration night. (Subjects 0-9 alone: +0.1, 5/10.)
+
+**Spindle coupling phase IS a stable personal trait** (`src/coupling_stability.py`, own
+implementation, Fpz-Cz, all ages). Preferred SO phase of spindle peaks: population mean -21°
+(rising flank just before the peak), circular SD 75° across nights. For the 75 people with two
+nights, night 2 is a median 25° from their own night 1, vs 50° from the population mean and
+72° from another person; own night 1 is closer for 58/75; circular correlation r = 0.78
+(permutation p = 0.0002; young subjects 0-9: r = 0.95). Coupling strength is weak (median MVL
+0.13) and less stable (r = 0.41). One night (SC4762E, MVL 0.99) looks like an artifact.
+Caveat: both Sleep-EDF nights used the same recording setup, so "person" and "electrode
+placement" are confounded.
+
+**The tracker can aim at any phase, if the flank gate is removed** (`src/aim_and_dose.py`, all
+153 nights, aim tuned on even subjects, scored on odd and vice versa). With the rising-flank
+gate, accuracy falls off before the peak: 77.7 (0°), 74.7 (-30°), 65.3 (-60°), 57.6 (-90°),
+42.3 (-150°), because the flank comes too late to aim early. Arming at the trough instead:
+81.0 (-120°), 82.0 (-90°), 79.7 (-60°), 76.2 (-30°), 72.1 (0°). So per-person
+spindle-phase targeting is technically possible: flank gate for targets near the peak, trough
+gate for earlier ones. Whether it changes memory or spindles is untested anywhere we know of.
+
+**Amplitude gating dose curve** (all 153 nights, aim -30°, causal running quantile):
+
+| keep clicks with amplitude >= quantile | 0 | 0.2 | 0.4 | 0.5 | 0.6 | 0.7 | 0.8 | 0.9 |
+|---|---|---|---|---|---|---|---|---|
+| % within ±45° | 77.7 | 81.7 | 84.0 | 84.6 | 85.2 | 85.3 | 84.9 | 82.8 |
+| clicks / h N2+N3 | 121 | 97 | 74 | 63 | 52 | 41 | 31 | 21 |
+| on-target clicks / h | 94 | 79 | 62 | 53 | 44 | 35 | 26 | 17 |
+
+Precision saturates at ~85% from q = 0.5; past that you only lose dose. q = 0.4 is the knee.
+
+Not run: a particle filter. The tracker's model is linear-Gaussian, where a particle filter
+gives the same answer as the Kalman filter; it only helps with a nonlinear model, and the
+harmonic-shape model (the obvious nonlinearity) already lost.
 
 ## All ages
 

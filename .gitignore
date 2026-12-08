@@ -5,3 +5,5 @@ lb
 __pycache__/
 *.pyc
 *.egg-info/
+runs/
+learn/out/
