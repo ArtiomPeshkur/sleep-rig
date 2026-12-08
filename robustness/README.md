@@ -15,21 +15,25 @@ paired across latencies). Estimators plan with the true latency.
 
 ![latency](fig_latency.png)
 
-| latency (ms) | Kalman | hybrid | ecHT 1 s | flank | trough + delay |
-|---|---|---|---|---|---|
-| 0   | 83.4 | 66.0 | 59.3 | 57.4 | 36.3 |
-| 20  | 82.6 | 65.0 | 58.0 | 57.4 | 36.3 |
-| 40  | 81.5 | 64.2 | 56.8 | 57.4 | 36.3 |
-| 60 ("55") | 79.4 | 62.5 | 55.6 | 57.5 | 36.3 |
-| 80  | 76.1 | 60.5 | 54.2 | 57.3 | 36.3 |
-| 100 | 71.9 | 57.8 | 52.5 | 56.3 | 36.3 |
-| 120 | 66.7 | 54.3 | 50.4 | 53.4 | 36.3 |
-| 150 | 58.4 | 48.2 | 47.8 | 48.1 | 36.3 |
+| latency (ms) | Kalman | McIntosh | hybrid | ecHT 1 s | flank | trough + delay |
+|---|---|---|---|---|---|---|
+| 0   | 83.4 | 79.9 | 66.0 | 59.3 | 57.4 | 36.3 |
+| 20  | 82.6 | | 65.0 | 58.0 | 57.4 | 36.3 |
+| 40  | 81.5 | | 64.2 | 56.8 | 57.4 | 36.3 |
+| 60 ("55") | 79.4 | 74.9 | 62.5 | 55.6 | 57.5 | 36.3 |
+| 80  | 76.1 | | 60.5 | 54.2 | 57.3 | 36.3 |
+| 100 | 71.9 | 69.5 | 57.8 | 52.5 | 56.3 | 36.3 |
+| 120 | 66.7 | | 54.3 | 50.4 | 53.4 | 36.3 |
+| 150 | 58.4 | 58.7 | 48.2 | 47.8 | 48.1 | 36.3 |
 
-- Kalman loses ~1 pt per 20 ms up to 60 ms, then ~2-3 pts per 20 ms. It stays first at every
-  latency; at 120 ms it is still above the hybrid at 0 ms.
-- TWave-style wavelet: 59.9 at 0 ms (only point run; ~12 min per latency). McIntosh linear:
-  see `results/latency_s0-9_mcintosh.csv` if present (queued last).
+Kalman − McIntosh, paired over 20 splits: +3.5 (0 ms, 20/20), +4.4 (60), +2.4 (100, 20/20),
+**−0.3 ± 0.9 at 150 ms (Kalman better in 8/20): a tie.**
+
+- Kalman loses ~1 pt per 20 ms up to 60 ms, then ~2-3 pts per 20 ms. At 120 ms it is still above
+  the hybrid at 0 ms. It is first up to at least 100 ms; by 150 ms the learned McIntosh map
+  (trained for that latency) has caught up. Long delays favour methods trained on the delay.
+- TWave-style wavelet: 59.9 at 0 ms (only point run; ~12 min per latency). Ridge not swept.
+- McIntosh 60 ms point = the arming-sweep p5 run (identical data and splits).
 - Latency **jitter** was already tested in `src/kalman_jitter_gate.py` (PR #4; Gaussian SD up to
   40 ms: Kalman 75.5 vs hybrid 59.8), so it is not repeated here.
 - Practical reading: measure the real Muse → laptop → audio delay before night 1. Below ~80 ms the
