@@ -1,0 +1,43 @@
+method,family,set,truth_band,latency_ms,hit_pct,hit_sd,source
+kalman_oscillator,state-space,s0-9,0.5-2,0,83.2,1.0,leaderboard/README.md (Kalman table)
+kalman_oscillator,state-space,s0-9,0.5-2,55,79.4,1.2,leaderboard/README.md (Kalman table)
+kalman_oscillator,state-space,s0-9,0.5-2,100,72.0,0.9,leaderboard/README.md (Kalman table)
+mcintosh_linear,learned play-time,s0-9,0.5-2,55,74.9,2.1,leaderboard/README.md external table (branch claude/leaderboard-external-1796676436)
+ridge_forecast,learned play-time,s0-9,0.5-2,0,74.8,2.6,leaderboard/results.csv
+ridge_forecast,learned play-time,s0-9,0.5-2,55,71.0,2.6,leaderboard/results.csv
+ridge_forecast,learned play-time,s0-9,0.5-2,100,66.1,2.0,leaderboard/results.csv
+hybrid_flank_echt,windowed filter,s0-9,0.5-2,0,65.7,3.1,leaderboard/results.csv
+hybrid_flank_echt,windowed filter,s0-9,0.5-2,55,62.5,3.1,leaderboard/results.csv
+hybrid_flank_echt,windowed filter,s0-9,0.5-2,100,58.3,2.5,leaderboard/results.csv
+cecht_osmers,windowed filter,s0-9,0.5-2,0,62.2,,external table
+cecht_osmers,windowed filter,s0-9,0.5-2,55,60.8,3.1,external table
+cecht_osmers,windowed filter,s0-9,0.5-2,100,57.2,,external table
+flank,threshold,s0-9,0.5-2,0,56.8,3.4,leaderboard/results.csv
+flank,threshold,s0-9,0.5-2,55,57.5,3.6,leaderboard/results.csv
+flank,threshold,s0-9,0.5-2,100,56.6,3.1,leaderboard/results.csv
+wavelet_extrapolate,windowed filter,s0-9,0.5-2,55,56.2,2.7,leaderboard/README.md
+chen_streaming_cecht,windowed filter,s0-9,0.5-2,0,53.7,,external table
+chen_streaming_cecht,windowed filter,s0-9,0.5-2,55,55.9,3.6,external table
+chen_streaming_cecht,windowed filter,s0-9,0.5-2,100,56.1,,external table
+echt_1s,windowed filter,s0-9,0.5-2,0,58.9,2.9,leaderboard/results.csv
+echt_1s,windowed filter,s0-9,0.5-2,55,55.6,3.0,leaderboard/results.csv
+echt_1s,windowed filter,s0-9,0.5-2,100,53.0,3.0,leaderboard/results.csv
+mcintosh_fir_hilbert,windowed filter,s0-9,0.5-2,55,49.1,2.7,external table
+etp_opitz_flank,cycle timing,s0-9,0.5-2,55,44.8,1.9,external table
+etp_opitz,cycle timing,s0-9,0.5-2,55,37.6,1.7,external table
+trough_delay,threshold,s0-9,0.5-2,0,36.0,2.6,leaderboard/results.csv
+trough_delay,threshold,s0-9,0.5-2,55,36.3,3.0,leaderboard/results.csv
+trough_delay,threshold,s0-9,0.5-2,100,36.5,2.8,leaderboard/results.csv
+kalman_oscillator,state-space,s0-9,0.3-4,55,71.7,1.2,leaderboard/README.md (alt_truth.py)
+ridge_forecast,learned play-time,s0-9,0.3-4,55,66.4,2.4,leaderboard/README.md (alt_truth.py)
+hybrid_flank_echt,windowed filter,s0-9,0.3-4,55,43.5,3.6,leaderboard/README.md (alt_truth.py)
+flank,threshold,s0-9,0.3-4,55,41.8,3.9,leaderboard/README.md (alt_truth.py)
+kalman_oscillator,state-space,all153,0.5-2,55,77.7,0.4,results/leaderboard_kalman_allages_55ms.csv (project files)
+ridge_forecast,learned play-time,all153,0.5-2,55,67.3,0.5,leaderboard/results_allages/leaderboard_allages_55ms.csv
+hybrid_flank_echt,windowed filter,all153,0.5-2,55,57.1,0.6,leaderboard/results_allages/leaderboard_allages_55ms.csv
+flank,threshold,all153,0.5-2,55,49.1,,README.md all-ages table (src/score_ages.py)
+kalman_oscillator,state-space,holdout10-19,0.5-2,55,79.5,,leaderboard/README.md (holdout.py)
+mcintosh_linear,learned play-time,holdout10-19,0.5-2,55,75.2,,external table (holdout.py)
+ridge_forecast,learned play-time,holdout10-19,0.5-2,55,70.9,,leaderboard/README.md (holdout.py)
+hybrid_flank_echt,windowed filter,holdout10-19,0.5-2,55,62.6,,leaderboard/README.md (holdout.py)
+flank,threshold,holdout10-19,0.5-2,55,55.4,,leaderboard/README.md (holdout.py)
