@@ -9,7 +9,8 @@
 
 <sup>1</sup> Department of Biomedical Engineering, University of Miami [confirm wording]
 
-Draft v0.1, 2026-12-07. Target: arXiv / medRxiv preprint, mid-January 2027.
+Draft v0.2, 2026-12-07 (v0.2 fixes four issues found while preparing `learn/defend.md`:
+latency rounding, all-ages contamination, the live-study conversion, and the steady-wave caveat). Target: arXiv / medRxiv preprint, mid-January 2027.
 Status markers used in this draft:
 - `[V]` citation whose full text was opened for the claim made here; `[A]` abstract only;
   `[U]` not verified (from memory or a title). Every `[A]`/`[U]` must be checked before posting.
@@ -28,18 +29,21 @@ wave *will* have when the sound reaches the ear. Published methods for this are 
 most were tested live on private data, each at its own delay and with its own scoring. We built a
 rerunnable comparison on a public dataset (Sleep-EDF Expanded, Fpz-Cz, 153 nights, 78 people
 aged 25 to 101) in which every method sees the same armed waves, gets the same fixed
-end-to-end latency (55 ms primary; 0 and 100 ms also), tunes one parameter on training subjects,
+end-to-end latency (nominal 55 ms, applied as 6 samples = 60 ms at 100 Hz; 0 and 100 ms also), tunes one parameter on training subjects,
 and is scored on held-out subjects against an offline zero-phase phase estimate. We compared
 13 methods, including re-implementations of published open-source estimators. A two-oscillator
 Kalman tracker in the style of state-space phase estimation (SSPE; Wodeyar et al. 2021), which
-had to our knowledge not been evaluated on sleep slow oscillations, placed 79.4 ± 1.2% of
-clicks within ±45° of the up-state on young adults (subjects 0-9) and 77.7 ± 0.4% on all 153
-nights, against 57.1% for a flank-plus-ecHT hybrid and 25% for chance. Two learned linear
-predictors of the play-time phase came second (74.9% and 71.0%). Methods that estimate the
-phase from a window ending "now" and then extrapolate scored 49 to 63%. The ranking held on 10
-untouched subjects, under a wider ground-truth band (0.3-4 Hz: Kalman 71.7%, hybrid 43.5%), and
-across age bands (Kalman 76.5-79.5%, hybrid 51.0-62.5%). This is an offline replay with an
-expert-scored sleep-stage gate and an assumed delay; no sound was played. Code, data pointers
+had to our knowledge not been evaluated on sleep slow oscillations, placed 79.5% of clicks
+within ±45° of the up-state on 10 subjects never used during development (hybrid 62.6%; per-subject
+difference +17.0 points, 95% CI +15.5 to +18.4, 10/10 subjects; chance 25%). On the 133 nights
+outside the development subjects, pooled across ages 25-101, it scored 77.4% vs 56.5%. Two
+learned linear predictors of the play-time phase came second (75.2% and 70.9% on the untouched
+subjects). Methods that estimate the
+phase from a window ending "now" and then extrapolate scored 49 to 63%. The ranking held under a wider ground-truth band (0.3-4 Hz: Kalman 71.7%, hybrid 43.5%), and
+across age bands (Kalman 76.5-79.5%, hybrid 51.0-62.5%). On synthetic data the advantage
+appears only for large, bursty waves, not steady sine waves, so it may depend on which waves the
+arming rule selects. This is an offline replay with an expert-scored sleep-stage gate and an
+assumed delay; no sound was played. Code, data pointers
 and every number are public at github.com/ArtiomPeshkur/sleep-rig.
 
 ---
@@ -151,7 +155,10 @@ This gives 14,467 armed waves on subjects 0-9 and 100,746 on all 153 nights
 After each armed trough, a method is called once per sample for 1.5 s (150 steps at 100 Hz).
 At each step it sees only EEG up to and including the current sample (the harness hands it a
 read-only copy of the past window) and decides: wait, or click now. If it clicks, the sound
-plays `L` samples later (L = 0, 6 or 10 samples for 0, 55 or 100 ms). A method may skip a wave.
+plays `L` samples later (L = 0, 6 or 10 samples for 0, 55 or 100 ms). **Note:** at 100 Hz,
+`round(0.055 × 100) = 6`, so every "55 ms" result is really 60 ms. We keep the 55 ms label to
+match closed-loop-sleep but state the 60 ms everywhere; a rerun at 5 samples (50 ms) would bracket
+it. 60 ms is the harder case, so the label does not flatter the results. A method may skip a wave.
 A click that would play more than 1.89 s after the trough counts as no click.
 
 Each method has exactly **one** tunable parameter (usually the target phase), chosen on the
@@ -237,15 +244,21 @@ and `leaderboard/submissions/kalman_oscillator.py` (benchmark), tested to give i
 
 ## 4. Results
 
+**Which number to trust most.** The Kalman constants were set on subjects 0-9, so results on
+0-9 (Section 4.1) are development numbers. The clean test is the untouched subjects 10-19
+(Section 4.3). The all-ages run (Section 4.4) contains subjects 0-9 (20 of 153 nights), so we
+also report it without them.
+
 All numbers below are `[NUM]`: copied from result files in the repo (`paper/numbers.csv` lists
 the file for each). The age numbers were recomputed from `results/kalman_by_age_55ms.csv` for
 this draft and match the README.
 
-### 4.1 Head-to-head at 55 ms (subjects 0-9)
+### 4.1 Head-to-head at 55 ms (subjects 0-9, development set)
 
 ![Figure 1](figures/fig1_methods_55ms.png)
 
-**Figure 1.** Hit rate at 55 ms latency, held-out subjects, 20 splits (±SD).
+**Figure 1.** Hit rate at 55 ms (6 samples) latency, subjects 0-9, held-out halves of 20 splits
+(±SD). These are development subjects for the Kalman constants; see 4.3 for the clean test.
 
 | method | % within ±45° (SD) | vs hybrid | on-target clicks / h | waves clicked |
 |---|---|---|---|---|
@@ -295,13 +308,19 @@ Methods were frozen, trained and tuned on all of subjects 0-9, then scored once 
 10-19 at 55 ms (`leaderboard/holdout.py`): Kalman 79.5%, linear play-time map 75.2%, ridge
 70.9%, hybrid 62.6%, flank 55.4%. Kalman minus hybrid per subject: **+17.0 points, 95%
 bootstrap CI [+15.5, +18.4], better in 10/10 subjects.** Linear map minus hybrid: +12.6 [+11.3,
-+14.0], 10/10. So the ranking is not an artifact of developing on subjects 0-9.
++14.0], 10/10. This is the headline result: no method was built or tuned while looking at these subjects.
 
 ### 4.4 All ages (153 nights, 25-101 years)
 
-10 half/half subject splits, 55 ms: **Kalman 77.7 ± 0.4%**, ridge 67.3 ± 0.5%, hybrid
-57.1 ± 0.6% (Kalman - hybrid +20.7 ± 0.5, 10/10 splits), rising flank 49.1%.
-`[TODO: run the linear play-time map and the external entries on all 153 nights.]`
+10 half/half subject splits, 55 ms: **Kalman 77.7 ± 0.4%**, linear play-time map (McIntosh &
+Sajda) 71.4 ± 0.3%, ridge 67.3 ± 0.5%, hybrid 57.1 ± 0.6% (Kalman - hybrid +20.7 ± 0.5, 10/10
+splits), rising flank 49.1%. `[TODO: run the other external entries on all 153 nights.]`
+
+These 153 nights include the 20 development nights of subjects 0-9. Pooling clicks over the
+other 133 nights (fixed targets, as in the age table): Kalman 77.4% vs hybrid 56.5%, on-target
+clicks per hour 94 vs 73. Excluding subjects 0-19 (114 nights): 77.0% vs 55.2%. So the
+development subjects do not inflate the all-ages number. `[TODO: rerun the split-based all-ages
+score with subjects 0-9 removed, so it is held-out rather than pooled.]`
 
 ![Figure 3](figures/fig3_age.png)
 
@@ -381,6 +400,15 @@ absorbs. What limits the window methods is spread, not bias.
 This is an explanation consistent with the results, not a tested mechanism. A direct test would
 compare each method's error at the window edge against its error in the middle of the window.
 
+**An important caveat from synthetic data.** On simulated EEG (`learn/defend.md`, Session 3), a
+simple version of the Kalman tracker *loses* to ecHT on steady sine waves in noise (62% vs 70%)
+and wins only on large, bursty waves (83% vs 78%). Real armed waves are bursty: the arming rule
+picks isolated deep troughs. So the Kalman lead may partly reflect which waves the arming rule
+selects, and could shrink with a looser arming threshold or a different stimulation protocol
+(e.g. trains of clicks during sustained slow-wave activity). `[TODO 4.6: sweep the arming
+threshold (e.g. 5th to 50th percentile) on real data and report the Kalman - hybrid gap at each
+level.]` Until that is done, the claim is limited to this arming rule.
+
 ### 5.2 Why age matters less to the Kalman tracker
 
 Older sleepers have smaller and fewer slow waves (Navarrete et al. 2020 `[A]`; Wunderlin et al.
@@ -391,11 +419,17 @@ sample against its model, so a smaller wave changes its confidence more than its
 
 ### 5.3 How this compares with live studies
 
-Published live SO targeting reports circular errors of about 45-53° SD: Dreem 45 ± 52°
+Published live SO targeting reports errors of about 47-53° SD: Dreem 45 ± 52°
 (Debellemanière et al. 2018 `[V]`), Ferster et al. 2019 44.6 ± 46.8° `[A]`, M-CLNS
-5.9 ± 52.8° (Koller et al. 2025 `[V]`). Under a wrapped-normal assumption, a 52° SD
-corresponds to roughly 60% of clicks within ±45°, and our 77.7% to roughly 37° SD
-`[our approximation; state the formula in the supplement]`. These comparisons are
+5.9 ± 52.8° (Koller et al. 2025 `[V]`). Converting these to "% within ±45° of the up-state"
+depends on what the mean is measured from, which we have not confirmed for each study. Under a
+wrapped-normal assumption (our approximation): if the mean is the offset from the up-state,
+Dreem's 45 ± 52° gives about 46% and Ferster's 44.6 ± 46.8° about 48%; if only the spread
+counts (mean on the intended target), they give about 61% and 66%. M-CLNS (5.9 ± 52.8°, target
+0°) gives about 60% under either reading. Our 77.7% corresponds to about 37° SD with zero
+offset. `[TODO: check in each paper whether the mean is relative to the up-state or to the
+authors' target, and whether the SD is circular SD or angular deviation; put the formula in the
+supplement.]` These comparisons are
 **indirect**: live studies include real hardware delay, real staging errors and their own
 montages, and score per stimulus. They tell us the offline numbers are in a plausible range, not
 that the Kalman tracker would beat those systems live.
@@ -419,7 +453,7 @@ Stated plainly, because these are what a reviewer will raise.
 2. **Oracle sleep-stage gate.** Waves were armed inside expert-scored N2/N3. A real device must
    stage causally and will make errors (Section 4.6).
 3. **Assumed latency, no jitter.** 55 ms follows closed-loop-sleep's assumption, not a
-   measurement on our hardware.
+   measurement on our hardware, and is applied as 6 samples (60 ms) at 100 Hz.
 4. **Fpz-Cz is not a forehead montage.** Ranking on true forehead EEG is untested.
 5. **Ground truth is a definition.** Two filter bands are reported; a band-free truth is pending.
 6. **Our implementations of others' methods.** External methods were ported, not run from their
@@ -432,7 +466,10 @@ Stated plainly, because these are what a reviewer will raise.
    hour is reported alongside so that skipping waves cannot hide.
 9. **Development choices.** Kalman constants were set on subjects 0-9; the ridge model had one
    earlier version that was dropped after scoring (53.5%), so held-out data were looked at twice
-   for it. The untouched subjects 10-19 and the all-ages run guard against both.
+   for it. The untouched subjects 10-19 guard against both. The all-ages run contains subjects
+   0-9; excluding them changes the Kalman number by 0.3 points (Section 4.4).
+10. **The lead may depend on the arming rule.** On synthetic steady waves a simple Kalman tracker
+   loses to ecHT; it wins on bursty waves like the ones our arming rule selects (Section 5.1).
 
 ---
 
