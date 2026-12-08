@@ -1,5 +1,11 @@
 # Blinded STIM/SHAM nights: how to run it
 
+**Short version.** Some nights the clicks are real, some are silent, and a sealed file decides
+which. You don't know until the end. Each night: `python -m trial start`, sleep, then
+`python -m trial morning` before you look at any sleep app. After about 32 nights: `compute`,
+`lock`, `unblind`. This is a **personal pilot**: it tells you whether the rig works on you.
+It is not publishable human-subjects data (no IRB determination was requested).
+
 Why blind: expectation alone moves deep sleep by more than closed-loop sound does. Hypnotic
 suggestion raised slow-wave sleep from 16.9% to 30.6% of a nap in highly suggestible people
 (Cordi et al. 2014, Sleep, n=14) and by 32% in Beck, Cordi & Rasch 2021 (n=33). CLAS
@@ -17,9 +23,7 @@ laptop: never in the public repo, never in the OneDrive vault.
    Do not open `~/.sleep-trial/allocation.key`. Back it up somewhere you won't look.
 2. Paste the hash into the preregistration (`preregistration.md`, section "Randomization")
    and register it on OSF (embargo is fine). Optional: send the hash to Lorcan or Oleg too.
-3. Ask UM HSRO for a determination (see "Ethics" in the preregistration) if there's any
-   chance you'll publish. Do it now; it can't be done retroactively.
-4. Turn OFF Muse's own Deep Sleep Boost / any built-in audio for the whole study.
+3. Turn OFF Muse's own Deep Sleep Boost / any built-in audio for the whole study.
 
 ## Phase 1: setup (awake, before night 1)
 

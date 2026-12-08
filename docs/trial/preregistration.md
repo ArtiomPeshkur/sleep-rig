@@ -1,7 +1,7 @@
 # Preregistration draft: blinded n-of-1 trial of closed-loop acoustic stimulation with a consumer EEG headband
 
 Format: OSF Preregistration template headings. Reporting guide for the write-up: CENT 2015
-(CONSORT extension for N-of-1 trials). Status: DRAFT, not registered. Fill the bracketed items,
+(CONSORT extension for N-of-1 trials). Status: DRAFT, not registered. Personal pilot (see section 6). Fill the bracketed items,
 then register on OSF before randomized session 1.
 
 ## 1. Study information
@@ -128,14 +128,13 @@ morning ratings for those sessions are still analyzed if present. No imputation.
 
 ## 6. Ethics, privacy, devices
 
-- **IRB.** Federal rules treat a researcher who experiments on themselves as a human subject
-  when the work is research (Johns Hopkins IRB guidance says self-experimentation needs IRB
-  approval before enrollment). UM HSRO offers a "Not Human Subjects
-  Research Self Certification Tool"; for anything to be published it asks you to email the
-  report and protocol to HSROletterrequest@miami.edu for a written opinion, and states that
-  publications must not claim IRB approval on the basis of the tool alone. Plan: request a
-  written HSRO determination before randomized session 1. Personal use without publication
-  needs nothing, but determinations cannot be obtained after the fact. [Result: ...]
+- **Status: personal pilot, not research for publication.** The participant chose not to
+  request an IRB / UM HSRO determination (2026-12-08). These nights are therefore a personal
+  self-experiment and pilot of the rig: results may be shared informally (e.g. the repo) but
+  are not presented as human-subjects research data in a paper or poster. Federal rules and
+  most universities treat self-experimentation done as research as human-subjects research
+  (e.g. Johns Hopkins IRB guidance), and determinations cannot be obtained retroactively. A
+  publishable version means a new, IRB-reviewed study, which this protocol can seed.
 - **Privacy.** Raw EEG, morning logs and Whoop data stay on the participant's laptop; only
   hashes, aggregated results and code are public.
 - **Device.** Consumer headband and off-the-shelf audio at a quiet level; no electrical
