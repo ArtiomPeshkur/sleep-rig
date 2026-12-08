@@ -9,14 +9,14 @@
 
 <sup>1</sup> Department of Biomedical Engineering, University of Miami [confirm wording]
 
-Draft v0.2, 2026-12-07 (v0.2 fixes four issues found while preparing `learn/defend.md`:
+Draft v0.3, 2026-12-08 (v0.3 adds the robustness results of PR #11/#12; v0.2 fixes four issues found while preparing `learn/defend.md`:
 latency rounding, all-ages contamination, the live-study conversion, and the steady-wave caveat). Target: arXiv / medRxiv preprint, mid-January 2027.
 Status markers used in this draft:
 - `[V]` citation whose full text was opened for the claim made here; `[A]` abstract only;
   `[U]` not verified (from memory or a title). Every `[A]`/`[U]` must be checked before posting.
 - `[NUM]` number copied from a result file in this repo (listed in `paper/numbers.csv`),
   not rerun for this draft.
-- `[PLACEHOLDER]` section waiting on work that is not done yet.
+- `[TODO]` work still to do before posting.
 
 ---
 
@@ -39,10 +39,13 @@ difference +17.0 points, 95% CI +15.5 to +18.4, 10/10 subjects; chance 25%). On 
 outside the development subjects, pooled across ages 25-101, it scored 77.4% vs 56.5%. Two
 learned linear predictors of the play-time phase came second (75.2% and 70.9% on the untouched
 subjects). Methods that estimate the
-phase from a window ending "now" and then extrapolate scored 49 to 63%. The ranking held under a wider ground-truth band (0.3-4 Hz: Kalman 71.7%, hybrid 43.5%), and
-across age bands (Kalman 76.5-79.5%, hybrid 51.0-62.5%). On synthetic data the advantage
-appears only for large, bursty waves, not steady sine waves, so it may depend on which waves the
-arming rule selects. This is an offline replay with an expert-scored sleep-stage gate and an
+phase from a window ending "now" and then extrapolate scored 49 to 63%. The ranking held under a wider ground-truth band (0.3-4 Hz: Kalman 71.7%, hybrid 43.5%), across age bands (Kalman 76.5-79.5%, hybrid
+51.0-62.5%), with a causal sleep-stage gate instead of expert scoring (77.0% vs 77.3%), and at
+every arming threshold, although the lead shrinks when shallow waves are armed (over ecHT +23.8
+to +15.7 points). On a second dataset (HMC, 40 nights) the Kalman tracker and the McIntosh map
+were roughly tied (77.2% vs 75.4%; the map gave more on-target clicks per hour), and on
+forehead-like derivations every method lost 11-30 points against the lab-channel up-state,
+which points to the montage, not the algorithm, as the next limit. This is an offline replay with an expert-scored sleep-stage gate and an
 assumed delay; no sound was played. Code, data pointers
 and every number are public at github.com/ArtiomPeshkur/sleep-rig.
 
@@ -135,8 +138,8 @@ and read the phase. Phase 0° is the positive peak (up-state); ±180° is the tr
 future, so no device could compute it live; it is only the answer key.
 
 Any filter-based truth is a choice (Zrenner et al. 2020 `[A]`). We therefore also report every
-main result with a wider band, 0.3-4 Hz (`leaderboard/alt_truth.py`). A band-free truth is
-planned (Section 4.6).
+main result with a wider band, 0.3-4 Hz (`leaderboard/alt_truth.py`). An oracle check shows the
+answer key itself carries 6-14 points of ambiguity (Section 4.6); a band-free truth is still to do.
 
 ### 3.2 Which waves are candidates ("arming")
 
@@ -299,8 +302,8 @@ so its higher hit rate is not bought by skipping waves, even though it clicks on
 
 Every phase-estimating method loses accuracy as delay grows; the Kalman tracker keeps its lead at
 all three delays (+17.5, +16.9, +13.7 over the hybrid). The fixed-delay flank rule is flat
-because its one parameter is the delay itself. Where the curves cross at longer delays is not
-yet known (Section 4.6).
+because its one parameter is the delay itself. The full 0-150 ms curve is in Section 4.6: Kalman stays first to
+100 ms and ties the McIntosh map at 150 ms.
 
 ### 4.3 Untouched subjects 10-19
 
@@ -358,25 +361,78 @@ a truth band centred near its 0.9 Hz model frequency. The ridge model loses leas
 for a method retrained on each truth. `[TODO: score the linear play-time map and the external
 entries on the 0.3-4 Hz truth.]`
 
-### 4.6 Robustness `[PLACEHOLDER]`
+### 4.6 Robustness
 
-Another analysis is producing these; fill in when the results land. Preliminary, from
-unmerged PR #4 (subjects 0-9, 55 ms; not yet checked for this draft): with Gaussian latency
-jitter (SD 40 ms) Kalman 75.5% vs hybrid 59.8%; keeping only Kalman clicks above a running
-amplitude threshold gives 86.3% at half the dose (+7.0, 20/20 splits). Five Kalman variants
-(longer warm-up, interacting multiple models, per-wave frequency, Kalman + ridge, second
-harmonic) tied or lost (77.7-79.2%), so the base tracker is reported. Each needs a number for
-Kalman, the best learned method and the hybrid at least.
+All from `robustness/README.md` (PR #12) and the repo README "Round 2" section (PR #11), using the
+same harness, truth, metric and split draw. `[NUM]` throughout.
 
-- [ ] Latency sweep 0-300 ms in 25 ms steps, plus Bluetooth-like jitter (e.g. ±10-30 ms
-      uniform). Question: at what delay does the Kalman lead disappear?
-- [ ] Causal sleep-stage gate instead of the expert hypnogram (e.g. a YASA-style or
-      ridge stager run causally), reporting hit rate and on-target clicks per hour with its errors.
-- [ ] Band-free truth: up-states from zero-crossing slow-oscillation detection, rank stability.
-- [ ] Second public dataset with a forehead-like montage (candidates: ANPHY-Sleep, ear-EEG
-      EESM, NEMAR Muse; access not verified).
-- [ ] Wave amplitude: hit rate vs trough depth, per method.
-- [ ] Per-person Kalman settings fitted on night 1, tested on night 2.
+**Latency 0-150 ms** (subjects 0-9, 20 paired splits; `robustness/fig_latency.png`).
+
+| latency (ms) | Kalman | McIntosh linear | hybrid | ecHT 1 s | flank |
+|---|---|---|---|---|---|
+| 0 | 83.4 | 79.9 | 66.0 | 59.3 | 57.4 |
+| 60 ("55") | 79.4 | 74.9 | 62.5 | 55.6 | 57.5 |
+| 100 | 71.9 | 69.5 | 57.8 | 52.5 | 56.3 |
+| 120 | 66.7 | | 54.3 | 50.4 | 53.4 |
+| 150 | 58.4 | 58.7 | 48.2 | 47.8 | 48.1 |
+
+Kalman is first up to at least 100 ms (vs McIntosh +2.4, 20/20 splits at 100 ms). At 150 ms the
+two tie (-0.3 ± 0.9, Kalman better in 8/20). Long delays favour a map trained for that delay.
+Gaussian jitter (SD 40 ms, PR #4): Kalman 75.5% vs hybrid 59.8%.
+
+**Arming threshold** (subjects 0-9). The answer to the steady-vs-bursty concern in 5.1:
+
+| armed troughs | waves | Kalman | McIntosh | ecHT 1 s | Kalman - McIntosh | Kalman - ecHT |
+|---|---|---|---|---|---|---|
+| deeper than p5 (default) | 14,467 | 79.4 | 74.9 | 55.6 | +4.4 (20/20) | +23.8 (20/20) |
+| p15 | 32,886 | 76.9 | 72.6 | 53.6 | +4.3 (20/20) | +23.3 (20/20) |
+| p30 | 56,807 | 73.8 | 69.8 | 51.9 | +3.9 (5/5) | +21.9 (10/10) |
+| p50 | 88,152 | 70.9 | 67.2 | 51.3 | +3.8 (5/5) | +19.6 (10/10) |
+| any N2/N3 trough | 129,928 | 66.9 | 64.0 | 51.2 | +2.9 (5/5) | +15.7 (10/10) |
+
+Kalman is first at every threshold and better in every paired split. The default rule does
+inflate the lead: from p5 to no threshold Kalman loses 12.5 points and ecHT 4.4. Part of the drop
+is that the "true" phase of a 12 µV wave is itself poorly defined.
+
+**Realistic sleep-stage gate.** A causal EEG-only logistic gate (7 band-power features, last 30 s)
+trained on subjects 0-9 and applied to the 133 other nights: Kalman 77.0 ± 0.3% vs 77.3 ± 0.4%
+with the expert hypnogram; hybrid 56.9 vs 56.9. Timing accuracy does not depend on the oracle
+gate. The cost is safety: at posterior > 0.5, 11.4% of armed waves fall in wake, N1 or REM, where
+a click could wake the sleeper (4.7% at > 0.8, with 37% fewer clicks per hour).
+
+**Second dataset and forehead-like derivations** (HMC, PhysioNet hmc-sleep-staging `[U: cite
+dataset paper]`, 40 of 151 recordings, AASM-scored, resampled to 100 Hz, 10 splits).
+
+| channel | scored against | Kalman | McIntosh | hybrid | flank | on-target/h Kalman / McIntosh |
+|---|---|---|---|---|---|---|
+| F4-M1 (lab frontal) | own phase | 77.2 (3.9) | 75.4 | 67.1 | 60.8 | 86 / 92 |
+| F4-E2 (short frontal pair) | own phase | 77.0 | 70.3 | 64.8 | 53.9 | 77 / 87 |
+| F4-E2 | F4-M1 phase | 66.0 | 60.2 | 58.0 | 51.4 | 67 / 75 |
+| E2-M2 (eye-level) | own phase | 73.6 | 69.8 | 62.6 | 52.1 | 72 / 81 |
+| E2-M2 | F4-M1 phase | 45.6 | 43.4 | 43.5 | 43.6 | 45 / 52 |
+
+Two findings. First, on HMC the Kalman tracker still has the highest hit rate, but its lead over
+McIntosh is small and not robust (+1.7 ± 5.3, 8/10 splits), and because it clicks fewer waves
+(65-74%) McIntosh delivers *more* on-target clicks per hour on every HMC channel. So on a second
+dataset the two learned/model-based leaders are roughly tied, and which is "best" depends on
+whether you value precision or dose. Second, every method tracks its own channel well, but the
+forehead-like channels share only part of the frontal slow wave: scored against the F4-M1 up-state,
+F4-E2 drops to 58-66% and the eye-level E2-M2 to 43-46% for every method. The montage, not the
+algorithm, sets the ceiling there. These derivations approximate a headband; they are not Muse data.
+
+**How uncertain is "the peak"?** An oracle that clicks exactly at the 0.5-2 Hz benchmark peak is
+within ±45° of the peak under other reasonable truths 98.7% (0.5-2 Hz, 4th order), 94.0% (0.5-4
+Hz), 86.3% (0.3-4 Hz) and 64.5% (0.16-1.25 Hz) of the time (PR #11). So the answer key carries
+roughly 6-14 points of ambiguity before any causal method starts, which is why two truths are
+reported throughout.
+
+**Smaller checks (PR #4, #11).** Five Kalman variants (longer warm-up, interacting multiple
+models, per-wave frequency, Kalman + ridge, second harmonic) tied or lost (77.7-79.2%), so the
+base tracker is reported. Fitting per-person settings on night 1 and testing on night 2 (75
+people) did not help (-0.6 points vs the population target). Keeping only clicks on
+larger-amplitude waves raises Kalman accuracy to about 85-86% at roughly half the dose.
+
+Still open: a band-free truth (zero-crossing up-states), true Muse recordings, and a live test.
 
 ---
 
@@ -400,14 +456,12 @@ absorbs. What limits the window methods is spread, not bias.
 This is an explanation consistent with the results, not a tested mechanism. A direct test would
 compare each method's error at the window edge against its error in the middle of the window.
 
-**An important caveat from synthetic data.** On simulated EEG (`learn/defend.md`, Session 3), a
-simple version of the Kalman tracker *loses* to ecHT on steady sine waves in noise (62% vs 70%)
-and wins only on large, bursty waves (83% vs 78%). Real armed waves are bursty: the arming rule
-picks isolated deep troughs. So the Kalman lead may partly reflect which waves the arming rule
-selects, and could shrink with a looser arming threshold or a different stimulation protocol
-(e.g. trains of clicks during sustained slow-wave activity). `[TODO 4.6: sweep the arming
-threshold (e.g. 5th to 50th percentile) on real data and report the Kalman - hybrid gap at each
-level.]` Until that is done, the claim is limited to this arming rule.
+**Steady vs bursty waves.** On simulated EEG (`learn/defend.md`, Session 3), a simple Kalman
+tracker *loses* to ecHT on steady sine waves in noise (62% vs 70%) and wins only on large,
+bursty waves (83% vs 78%). The real-data arming sweep (4.6) agrees in direction: the lead over
+ecHT shrinks from +23.8 to +15.7 points when every N2/N3 trough is armed, but never disappears.
+Large, isolated waves suit an oscillator model most; on sustained, steady slow-wave activity a
+window method would close more of the gap.
 
 ### 5.2 Why age matters less to the Kalman tracker
 
@@ -415,7 +469,9 @@ Older sleepers have smaller and fewer slow waves (Navarrete et al. 2020 `[A]`; W
 2022 `[V]` showed amplitude thresholds fail in older adults). Threshold rules depend on
 amplitude directly. The Kalman tracker scales its input by the armed trough depth and weighs each
 sample against its model, so a smaller wave changes its confidence more than its phase estimate.
-`[Hypothesis; the amplitude analysis in 4.6 would test it.]`
+`[Hypothesis.]` Partly consistent: across depth quartiles the Kalman hit rate varies only from
+77% (shallowest) to 81% (deepest) on subjects 0-9 (PR #11), but the arming sweep (4.6) shows a
+larger drop when very shallow waves are armed.
 
 ### 5.3 How this compares with live studies
 
@@ -450,11 +506,12 @@ Stated plainly, because these are what a reviewer will raise.
 1. **Offline replay; no sound was played.** Hitting the up-state is a means. Whether better
    timing changes slow-wave enhancement or memory was not tested (Koller et al. 2025 `[V]` found
    slow oscillations up but fast spindles down with accurate timing).
-2. **Oracle sleep-stage gate.** Waves were armed inside expert-scored N2/N3. A real device must
-   stage causally and will make errors (Section 4.6).
+2. **Sleep-stage gate.** Main results use expert-scored N2/N3. A causal gate gives the same
+   timing accuracy (4.6), but arms 5-11% of waves outside N2/N3, a safety cost a device must report.
 3. **Assumed latency, no jitter.** 55 ms follows closed-loop-sleep's assumption, not a
    measurement on our hardware, and is applied as 6 samples (60 ms) at 100 Hz.
-4. **Fpz-Cz is not a forehead montage.** Ranking on true forehead EEG is untested.
+4. **Fpz-Cz is not a forehead montage.** HMC derivations approximate one (4.6) and show the
+   montage limits accuracy against a lab-channel up-state. No Muse data were tested.
 5. **Ground truth is a definition.** Two filter bands are reported; a band-free truth is pending.
 6. **Our implementations of others' methods.** External methods were ported, not run from their
    original code, and some were adapted from alpha to slow-wave settings. TWave itself was not run
@@ -468,8 +525,8 @@ Stated plainly, because these are what a reviewer will raise.
    earlier version that was dropped after scoring (53.5%), so held-out data were looked at twice
    for it. The untouched subjects 10-19 guard against both. The all-ages run contains subjects
    0-9; excluding them changes the Kalman number by 0.3 points (Section 4.4).
-10. **The lead may depend on the arming rule.** On synthetic steady waves a simple Kalman tracker
-   loses to ecHT; it wins on bursty waves like the ones our arming rule selects (Section 5.1).
+10. **The lead depends on the arming rule and the dataset.** It shrinks when shallow waves are
+   armed and, on HMC, the Kalman tracker and the McIntosh map are roughly tied (4.6).
 
 ---
 
