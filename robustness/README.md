@@ -42,7 +42,27 @@ the 5th percentile) selects large, bursty waves? Rebuilt subjects 0-9 with the a
 at p5 (default, reproduces v0 exactly: 14,467 waves), p15, p30, p50 and "all" (any N2/N3 trough,
 2.5 s refractory kept).
 
-ARMING_TABLE
+| threshold | waves | median trough | Kalman | McIntosh | ridge | hybrid | ecHT 1 s | Kalman − McIntosh | Kalman − ecHT |
+|---|---|---|---|---|---|---|---|---|---|
+| p5 (default) | 14,467 | −57 µV | 79.4 | 74.9 | 71.0 | 62.5 | 55.6 | +4.4 (20/20) | +23.8 (20/20) |
+| p15 | 32,886 | −42 µV | 76.9 | 72.6 | 68.0 | 59.6 | 53.6 | +4.3 (20/20) | +23.3 (20/20) |
+| p30 | 56,807 | −31 µV | 73.8 | 69.8 | 64.4 | 57.6 | 51.9 | +3.9 (5/5) | +21.9 (10/10) |
+| p50 | 88,152 | −21 µV | 70.9 | 67.2 | 61.8 | 56.6 | 51.3 | +3.8 (5/5) | +19.6 (10/10) |
+| none (any N2/N3 trough) | 129,928 | −12 µV | 66.9 | 64.0 | 54.9 | 54.5 | 51.2 | +2.9 (5/5) | +15.7 (10/10) |
+
+Splits: p5/p15 20 splits for all methods; p30/p50/none 10 splits for Kalman/hybrid/ecHT and the
+first 5 of those for McIntosh/ridge (training on up to 130k waves is slow). Differences are paired
+on the same split; (n/m) = splits where Kalman is better. Full table: `results/summary_arming.csv`
+(`arming_table.py`).
+
+- **The lead is not an artifact of the arming rule.** Kalman is first at every threshold and beats
+  every other method in every paired split, including when every N2/N3 trough is armed.
+- **But the rule inflates it.** From p5 to no threshold, Kalman loses 12.5 points; ecHT loses 4.4.
+  The lead over ecHT shrinks from +23.8 to +15.7, and over McIntosh from +4.4 to +2.9. This fits
+  the synthetic finding (Kalman wins on bursty waves, ecHT on steady ones): large, isolated waves
+  suit an oscillator model most. The preprint should report the sweep, not only p5.
+- All methods drop as shallower waves are armed. Part of that is the task getting harder, and
+  part is that the "true" phase of a 12 µV wave is itself poorly defined (filtfilt truth on noise).
 
 ## 3. Realistic (non-oracle) sleep-stage gate (`gate_prepare.py`)
 
