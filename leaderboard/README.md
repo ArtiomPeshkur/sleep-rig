@@ -213,9 +213,9 @@ Untouched subjects 10-19 (`holdout.py`, 55 ms): ext_eegepe_mcintosh_v2 75.2% vs 
 +12.6 [95% CI +11.3, +14.0], 10/10 subjects. All ages (153 nights, 10 half/half splits, 55 ms; run by
 the main benchmark thread): McIntosh linear 71.4 ± 0.3% (86% clicked, 90 on-target/h) vs kalman
 77.7 ± 0.4%, ridge 67.3%, hybrid 57.1%; kalman - McIntosh +6.3 ± 0.3, 10/10. Ranking at 55 ms: kalman 79.4 > McIntosh linear
-74.9 > ridge 71.0 > hybrid 62.5 > everything else. Pattern: methods that **predict the phase at
-play time** (Kalman state rotation, learned linear maps) beat methods that **estimate the phase
-now** and react (Hilbert variants, ETP, wavelets). Calibration of ecHT cannot change the score
+74.9 > ridge 71.0 > hybrid 62.5 > everything else. All methods project their estimate forward to play time; what separates them is how
+accurately they estimate the **current phase at the window edge** (Kalman state, learned linear
+maps) versus edge-sensitive transforms (Hilbert variants), interval rules (ETP) and wavelets. Calibration of ecHT cannot change the score
 here because its gain is a constant phase shift that the tuned target absorbs.
 Fidelity notes are in each file's docstring (e.g. McIntosh GRU/MLP not ported; Chen's 250 Hz
 resampler omitted; Osmers' window/band extrapolated from his alpha settings).
