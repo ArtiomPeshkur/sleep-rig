@@ -62,6 +62,14 @@ points over the rising flank (10/10 splits), +10.5 on-target clicks per hour.** 
 62.9% (<=40), 60.1% (41-60), 53.6% (61-80), 50.9% (81+). Older sleepers stay the hard case.
 Gate = expert hypnogram (oracle) throughout; see caveats.
 
+## Blinded STIM/SHAM nights (`trial/`)
+
+Expectation alone can shift deep sleep more than closed-loop sound does, so the Muse nights
+are a blinded, randomized n-of-1 trial: sealed permuted-block allocation, sham = same pipeline
+with gain 0, outcomes hashed before unblinding. Protocol: `docs/trial/protocol.md`;
+preregistration draft: `docs/trial/preregistration.md`; power: `results/trial_power.md`
+(32 nights detect a +10% post-click slow-wave power change with 84% power on Sleep-EDF noise).
+
 Week 1 of the closed-loop acoustic stimulation (CLAS) rig: before the Muse S Athena arrives,
 measure offline how well different **causal** estimators time a click to the slow-wave up-state
 (positive peak) on a forehead-like channel, with realistic end-to-end latency.

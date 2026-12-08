@@ -18,7 +18,7 @@ lsl = ["mne-lsl"]
 test = ["pytest"]
 
 [tool.setuptools]
-packages = ["slowphase", "rig"]
+packages = ["slowphase", "rig", "trial"]
 
 [tool.setuptools.package-data]
 slowphase = ["models/*.npz"]
