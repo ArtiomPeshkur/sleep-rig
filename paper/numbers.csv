@@ -41,3 +41,6 @@ mcintosh_linear,learned play-time,holdout10-19,0.5-2,55,75.2,,external table (ho
 ridge_forecast,learned play-time,holdout10-19,0.5-2,55,70.9,,leaderboard/README.md (holdout.py)
 hybrid_flank_echt,windowed filter,holdout10-19,0.5-2,55,62.6,,leaderboard/README.md (holdout.py)
 flank,threshold,holdout10-19,0.5-2,55,55.4,,leaderboard/README.md (holdout.py)
+mcintosh_linear,learned play-time,all153,0.5-2,55,71.4,0.3,project-files sleep-rig/results/mcint_allages* (PR #3 thread)
+kalman_oscillator,state-space,pooled_excl_s0-9_133nights,0.5-2,55,77.4,,recomputed from results/kalman_by_age_55ms.csv (pooled; fixed target)
+hybrid_flank_echt,windowed filter,pooled_excl_s0-9_133nights,0.5-2,55,56.5,,recomputed from results/kalman_by_age_55ms.csv (pooled; fixed target)

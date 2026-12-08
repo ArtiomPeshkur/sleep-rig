@@ -13,7 +13,7 @@
 
 ## The claim, in one sentence
 
-On public sleep EEG at a fixed 55 ms delay, a Kalman oscillator tracker (SSPE-style, not new as
+On public sleep EEG at a fixed 55 ms delay (6 samples = 60 ms at 100 Hz), on 10 subjects never used in development, a Kalman oscillator tracker (SSPE-style, not new as
 an algorithm) times clicks to the slow-wave up-state better than every other method we could run,
 including other groups' estimators, and it barely degrades with age. New: first evaluation of this
 tracker family on sleep slow oscillations, in a comparison anyone can rerun. Not new: benchmarking
@@ -27,7 +27,8 @@ itself (Ferster 2022, TWave 2025, closed-loop-sleep), the Kalman method (Wodeyar
 2. Fill Section 4.6 (robustness, other thread): latency sweep + jitter, causal gate, band-free
    truth, second dataset.
 3. Run the linear play-time map and external entries on all 153 nights and on the 0.3-4 Hz truth.
-4. Verify every `[A]` / `[U]` reference.
+4. Verify every `[A]` / `[U]` reference, and what each live study's mean error is measured from (5.3).
+4b. Arming-threshold sweep on real data (does the Kalman lead survive non-bursty waves? 5.1).
 5. Artiom reads it aloud and rewrites anything he can't explain in his own words (see below).
 6. Find an arXiv endorser (q-bio.NC or eess.SP) or post to medRxiv/bioRxiv instead; check the
    venue's AI-use policy and fill the acknowledgement.

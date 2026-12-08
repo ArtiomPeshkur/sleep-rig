@@ -1,6 +1,7 @@
 # How the Kalman phase tracker works (and why it beats the others)
 
-Read this before writing anything about slowphase. Then do `learn/exercise_kalman.py`.
+Session 3, part 1 of the learning path (`learn/README.md`). Read this, then do
+`learn/exercise_kalman.py`. Part 2 is `learn/s3_kalman_race.md`.
 
 ## 1. Intuition: a GPS receiver for slow waves
 
