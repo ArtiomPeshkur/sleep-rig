@@ -45,6 +45,8 @@ def run(source, out: str, mode: str = "sham", deriv: str = "fpz-m", budget_s: fl
     stop = {"v": False}
     _sig.signal(_sig.SIGINT, lambda *a: stop.__setitem__("v", True))
     t_end = time.perf_counter() + 60 * minutes if minutes else np.inf
+    if hasattr(source, "stop_at"):  # lets a stalled source give up reconnecting at the end
+        source.stop_at = t_end
     t_print = time.perf_counter()
     try:
         for ch, arr in source:
@@ -86,6 +88,8 @@ def run(source, out: str, mode: str = "sham", deriv: str = "fpz-m", budget_s: fl
                 "read_interval_ms_p50_p99": [float(1e3 * np.percentile(np.diff(arr), q)) for q in (50, 99)] if arr.size > 2 else None,
                 "effective_fs": float((rec.n - sizes[-1]) / (arr[-1] - arr[0])) if arr.size > 2 else None,
                 "clicks": n_clicks}
+        if hasattr(source, "reconnects"):
+            summ["reconnects"] = source.reconnects
         if pipe is not None and pipe.compute_s:
             summ["compute_ms_p50_p99"] = [float(1e3 * np.percentile(pipe.compute_s, q)) for q in (50, 99)]
         with open(out + "_summary.json", "w") as fo:

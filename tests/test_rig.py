@@ -110,3 +110,66 @@ def test_brainflow_synthetic_smoke(tmp_path):
     s = run(src, str(tmp_path / "syn"), mode="sham", deriv="fpz-m", gate="none", minutes=0.05)
     assert s["samples"] > 0.5 * 3 * src.fs
     assert os.path.exists(str(tmp_path / "syn_clicks.csv"))
+
+
+def test_brainflow_mac_is_lowercased():
+    pytest.importorskip("brainflow")
+    from rig.sources import BrainFlowSource
+    src = BrainFlowSource("synthetic", mac=" 00:55:DA:BA:34:2B ")
+    assert b'"00:55:da:ba:34:2b"' in src.board.input_json
+
+
+class _StallingBoard:
+    """Fake BrainFlow board: one packet, then silence until it is reopened."""
+
+    def __init__(self, n_rows, fail_first_reopen=False):
+        self.n_rows, self.opens, self.fail = n_rows, 0, fail_first_reopen
+        self.sent = False
+
+    def prepare_session(self):
+        self.opens += 1
+        if self.fail and self.opens == 2:
+            raise RuntimeError("BOARD_NOT_READY")
+        self.sent = False
+
+    def start_stream(self, *_):
+        pass
+
+    def stop_stream(self):
+        pass
+
+    def release_session(self):
+        pass
+
+    def get_board_data(self, preset=None):
+        if self.sent:
+            return np.zeros((self.n_rows, 0))
+        self.sent = True
+        return np.ones((self.n_rows, 4))
+
+
+@pytest.mark.parametrize("fail_first_reopen", [False, True])
+def test_brainflow_reconnects_after_stall(fail_first_reopen):
+    pytest.importorskip("brainflow")
+    from rig.sources import BrainFlowSource
+    src = BrainFlowSource("synthetic", stall_s=0.05, retry_s=0.01)
+    src.board = _StallingBoard(max(src.rows + [src.ts_row]) + 1, fail_first_reopen)
+    got = []
+    for ch, _ in src:
+        got.append(len(ch[src.names[0]]))
+        if len(got) == 3:
+            break
+    assert got == [4, 4, 4]
+    assert src.reconnects >= 2
+
+
+def test_brainflow_stall_gives_up_at_stop_at():
+    pytest.importorskip("brainflow")
+    import time
+    from rig.sources import BrainFlowSource
+    src = BrainFlowSource("synthetic", stall_s=10.0)
+    src.board = _StallingBoard(max(src.rows + [src.ts_row]) + 1)
+    src.stop_at = time.perf_counter() + 0.2
+    t0 = time.perf_counter()
+    assert len(list(src)) == 1  # the one packet, then a clean end instead of a hang
+    assert time.perf_counter() - t0 < 2

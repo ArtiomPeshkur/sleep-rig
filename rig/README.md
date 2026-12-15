@@ -9,16 +9,33 @@ recorded night / Sleep-EDF┘   (Fpz−mastoid)   (causal, ~5 ms)        (causal
 `slowphase` is used through its public API only (`PhaseTargeter.push`). Nothing in `slowphase/`
 is changed here.
 
-**Status: nothing in this folder has touched a real Athena or artiom's laptop yet.** It runs end
-to end on replayed Sleep-EDF nights and on BrainFlow's synthetic board (Linux). The list of what
-is and is not verified is at the bottom.
+**Status: record-only on a real Athena works (artiom's laptop, Windows 11, Python 3.14,
+first nights 2026-12-09 and 12-14).** No audio test, tap test, sham or stim night has been run.
+It also runs end to end on replayed Sleep-EDF nights and BrainFlow's synthetic board. The list
+of what is and is not verified is at the bottom.
+
+## Before the band: lessons from the first nights
+
+- **Peel the clear protective film off the sensors.** With it on, every channel sits at the
+  ±725 µV rail with 60 Hz mains hum: it looks exactly like a decoding bug, and isn't.
+- Charge the band fully. A blinking red pod is a low battery: it still connects over Bluetooth
+  but sends no data.
+- Close the Muse app (it holds the band's single connection). Don't wear the band on its
+  charging cable: it couples mains hum into every channel.
+- Pass the MAC (`--mac`) as printed by a BLE scan; it is lowercased for BrainFlow, which
+  never matched the uppercase form on Windows.
+- Good contact looks like: nothing at ±725, AF7/AF8 around 10 µV and TP9/TP10 around 20 µV
+  (0.5-40 Hz SD, awake, still), blinks as large AF deflections.
+- If the band goes silent mid-night (low battery, Bluetooth drop), `live` reconnects after
+  20 s with no samples and keeps writing the same files; the count is `reconnects` in the
+  summary. The first night lost all but 11 minutes to a silent stall before this existed.
 
 ## Install (Windows)
 
 ```
 git clone https://github.com/ArtiomPeshkur/sleep-rig && cd sleep-rig
 pip install -e ".[live,test]"          # numpy, scipy, brainflow>=5.24, sounddevice, pytest
-pytest tests/test_rig.py               # 7 tests, no hardware needed
+pytest tests/test_rig.py               # no hardware needed
 ```
 
 Optional LSL route: `pip install -e ".[lsl]"` and OpenMuse from GitHub
@@ -117,10 +134,12 @@ obvious next piece.
 | claim | status |
 |---|---|
 | BrainFlow 5.24 has an Athena board, 256 Hz, TP9/AF7/AF8/TP10 | checked in the wheel |
-| BrainFlow Athena supported on Windows 10 19041+ | BrainFlow docs, not tried |
-| Athena connects from artiom's laptop, packet size, dropouts, µV scaling | **unverified** |
-| OpenMuse LSL stream works on Windows, its units | **unverified** |
-| Full path runs, files written | BrainFlow synthetic board (Linux) + replay |
+| Athena connects from artiom's laptop (Windows 11, BrainFlow 5.24, Python 3.14) | **yes**, 12-09 and 12-14 (MAC must be lowercase; now automatic) |
+| Athena packet size | reads of 2/4/6/8 samples most often (1-min test, 12-09), read interval p50 14 ms, p99 46 ms, effective 259 Hz; BLE packet size itself not isolated |
+| µV scaling | plausible (awake SD 10-20 µV, rail at ±725); **not checked** against a reference amplifier |
+| Dropouts over a full night | **unverified**; 12-09 stalled silently after 11 min (reconnect added since) |
+| OpenMuse LSL stream works on Windows, its units | streams (12-09); units differ from BrainFlow (0..1450 vs ±725, an offset), not checked further |
+| Full path runs, files written | record mode on a real Athena; sham/stim only on synthetic board (Linux) + replay |
 | Resampler/scheduler add no phase error | replay, 2 nights |
 | Clock tracks 50 ppm drift with jittered packets to <3 ms | unit test, simulated |
 | `SoundDevicePlayer` timing (PortAudio DAC time on WASAPI/MME) | **unverified**, never run with a sound card |
