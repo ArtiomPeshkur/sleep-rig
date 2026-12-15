@@ -3,8 +3,10 @@
 - BrainFlowSource: native BLE, no LSL hop. BrainFlow >= 5.24 has BoardIds.MUSE_S_ATHENA_BOARD
   (256 Hz EEG, TP9/AF7/AF8/TP10, Windows 10 build 19041+ per BrainFlow's docs). Default
   BrainFlow options: preset p1041, low_latency=true. Checked here: the board exists in the
-  5.24 wheel and reports 256 Hz and those channel names. NOT checked: that it connects to an
-  Athena, packet size, units, dropouts.
+  5.24 wheel and reports 256 Hz and those channel names. Checked on a real Athena
+  (artiom's laptop, Windows 11, 2026-12-09/14): connects with a lowercase MAC, ~259 samples/s
+  effective, reads of 2-6 samples most often, EEG at plausible amplitude once the sensors
+  touch skin. NOT checked: units against a reference amplifier, dropout rate over a full night.
 - LSLSource: anything on Lab Streaming Layer, e.g. OpenMuse (`OpenMuse stream`, stream name
   contains "EEG"). Note `pip install openmuse` on PyPI is an unrelated AI-agent package; the
   EEG tool installs from GitHub (DominiqueMakowski/OpenMuse). Extra hop, unverified units.
@@ -13,6 +15,7 @@
 """
 import json
 import os
+import sys
 import time
 
 import numpy as np
@@ -23,13 +26,22 @@ class BrainFlowSource:
               "synthetic": "SYNTHETIC_BOARD"}
 
     def __init__(self, board: str = "athena", mac: str = "", serial: str = "", other_info: str = "",
-                 poll_s: float = 0.004, timeout_s: int = 15):
+                 poll_s: float = 0.004, timeout_s: int = 15, stall_s: float = 20.0,
+                 retry_s: float = 10.0):
         from brainflow.board_shim import BoardShim, BrainFlowInputParams, BoardIds, BrainFlowPresets
         self.BoardShim, self.Presets = BoardShim, BrainFlowPresets
         self.bid = getattr(BoardIds, self.BOARDS[board])
         p = BrainFlowInputParams()
-        p.mac_address, p.serial_number, p.other_info, p.timeout = mac, serial, other_info, timeout_s
+        # BrainFlow's BLE scan reports addresses in lowercase and compares case-sensitively:
+        # on Windows an uppercase MAC never matched the Athena (2026-12-09).
+        p.mac_address, p.serial_number, p.other_info, p.timeout = mac.strip().lower(), serial, other_info, timeout_s
         self.board = BoardShim(self.bid, p)
+        # A connected Athena can stop sending (low battery, BLE drop) without any error;
+        # after stall_s with no samples the session is released and reopened, every retry_s,
+        # until data flows again or stop_at (perf_counter seconds; live.run sets it) passes.
+        self.stall_s, self.retry_s = stall_s, retry_s
+        self.stop_at = float("inf")
+        self.reconnects = 0
         self.fs = BoardShim.get_sampling_rate(self.bid)
         self.rows = BoardShim.get_eeg_channels(self.bid)
         names = BoardShim.get_eeg_names(self.bid) if board != "synthetic" else []
@@ -39,13 +51,51 @@ class BrainFlowSource:
         self.poll = poll_s
         self.has_aux = board in ("athena", "muse_s", "muse_2")
 
-    def __iter__(self):
+    def _open(self):
         self.board.prepare_session()
         self.board.start_stream(450000)
+
+    def _close(self):
+        for f in (self.board.stop_stream, self.board.release_session):
+            try:
+                f()
+            except Exception:
+                pass
+
+    def _reopen(self) -> bool:
+        """Release and reconnect until data can flow again; False if stop_at passed first."""
+        self._close()
+        while time.perf_counter() < self.stop_at:
+            self.reconnects += 1
+            print(f"[{time.strftime('%H:%M:%S')}] no data for {self.stall_s:.0f} s, "
+                  f"reconnect #{self.reconnects}", file=sys.stderr, flush=True)
+            try:
+                self._open()
+                return True
+            except Exception as e:
+                print(f"  reconnect failed: {e}", file=sys.stderr, flush=True)
+                self._close()
+                time.sleep(self.retry_s)
+        return False
+
+    def __iter__(self):
+        self._open()
+        last_data = time.perf_counter()
         try:
             while True:
                 d = self.board.get_board_data()
                 t = time.perf_counter()
+                if not d.shape[1]:
+                    if t > self.stop_at:
+                        return
+                    if t - last_data > self.stall_s:
+                        if not self._reopen():
+                            return
+                        last_data = time.perf_counter()
+                        continue
+                    time.sleep(self.poll)
+                    continue
+                last_data = t
                 if d.shape[1]:
                     ch = {n: d[r] for n, r in zip(self.names, self.rows)}
                     ch["_bf_ts"] = d[self.ts_row]
@@ -57,11 +107,8 @@ class BrainFlowSource:
                         except Exception:
                             pass
                     yield ch, t
-                else:
-                    time.sleep(self.poll)
         finally:
-            self.board.stop_stream()
-            self.board.release_session()
+            self._close()
 
 
 class LSLSource:
