@@ -18,13 +18,45 @@ for packet, in_nrem in stream:                         # e.g. 12-sample BLE pack
 
 Install: `pip install git+https://github.com/ArtiomPeshkur/sleep-rig`
 
+## Quickstart (no download)
+
+```
+pip install git+https://github.com/ArtiomPeshkur/sleep-rig
+python examples/quickstart_synthetic.py      # needs a clone for the example file
+```
+
+It builds 10 minutes of synthetic sleep EEG whose true slow-wave phase is known, streams it
+through `PhaseTargeter` in 12-sample packets, and prints how many clicks landed within ±45° of
+the up-state (about 75% on the default seed). It runs in a few seconds and is checked by
+`tests/test_quickstart.py`. It is a smoke test on easy fake data, not a benchmark result.
+
+## Tests
+
+```
+pip install -e ".[bench,test]"
+pytest                    # runs tests/ (learn/ holds unfinished exercises and is excluded)
+```
+
+The streaming-equals-offline checks run on a synthetic night built by the benchmark's own code
+(`tests/synthetic.py`), so they need no data. With a prepared Sleep-EDF night in `cache/`,
+`waves/` and `lb/` (see `leaderboard/prepare.py`) they also run on real data. Hardware tests
+skip without BrainFlow. CI runs the suite on every push and pull request.
+
+## Contributing, support and citing
+
+Bug reports, questions and leaderboard submissions go in
+[GitHub issues](https://github.com/ArtiomPeshkur/sleep-rig/issues); see
+[CONTRIBUTING.md](CONTRIBUTING.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md). To cite
+the software, use [CITATION.cff](CITATION.cff) (GitHub's "Cite this repository" button).
+
 **Live rig (Muse S Athena → click):** `rig/` wraps slowphase with a BrainFlow/LSL source,
 a 256→100 Hz resampler, a crude sleep gate, a drift-tracking clock, wired-audio playback,
-latency tests and a Sleep-EDF replay mode. Not yet run on the band; see
-[rig/README.md](rig/README.md).
+latency tests and a Sleep-EDF replay mode. Record-only nights on a real Athena worked on
+2026-12-09 and 2026-12-14; the audio test, tap test, sham and stim nights have not been run yet.
+See [rig/README.md](rig/README.md) for what is and is not verified.
 
 **v0.3 default: Kalman oscillator tracker, 77.7% ± 0.4 of clicks within ±45° of the up-state at
-55 ms latency on all 153 Sleep-EDF nights (held-out people, oracle gate), +20.7 points over the
+55 ms nominal latency (applied as 6 samples = 60 ms at 100 Hz) on all 153 Sleep-EDF nights (held-out people, oracle gate), +20.7 points over the
 v0.1 hybrid in 10/10 splits, 94 on-target clicks per hour.** Borrowed from GPS carrier tracking:
 the raw EEG is modelled as a slow (0.9 Hz) plus a fast (11 Hz) damped rotating oscillator, a
 Kalman filter tracks them, and the slow one is rotated forward by the latency to give the phase
