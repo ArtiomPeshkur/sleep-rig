@@ -11,13 +11,12 @@ NIGHT = os.environ.get("SLOWPHASE_TEST_NIGHT", os.path.join(ROOT, "cache", "SC40
 WAVES = os.environ.get("SLOWPHASE_TEST_WAVES", os.path.join(ROOT, "waves", "SC4001E_waves.npz"))
 
 
-@pytest.mark.skipif(not (os.path.exists(NIGHT) and os.path.exists(WAVES)), reason="needs a cached night")
-def test_stream_matches_offline():
+def _check(night, waves):
     sys.path.insert(0, os.path.join(ROOT, "src"))
     import score  # noqa: E402  (loads waves dir from argv; we call clicks() directly)
-    d = np.load(NIGHT)
+    d = np.load(night)
     x, fs, stage = d["x"].astype(np.float64), float(d["fs"]), d["stage"]
-    w = dict(np.load(WAVES))
+    w = dict(np.load(waves))
     target = np.deg2rad(-45.0)
     L = 6
     off = score.clicks(w, "hyb_cross_100", target, L)
@@ -30,7 +29,18 @@ def test_stream_matches_offline():
     # waves too close to the end are dropped offline
     stream = [s for s in stream if s < x.size - 200]
     offline = [s for s in offline if s < x.size - 200]
+    assert len(offline) > 20
     assert stream == offline
+
+
+@pytest.mark.skipif(not (os.path.exists(NIGHT) and os.path.exists(WAVES)), reason="needs a cached night")
+def test_stream_matches_offline():
+    _check(NIGHT, WAVES)
+
+
+def test_stream_matches_offline_synthetic(synthetic_night):
+    """Same check on a synthetic night, so it runs in CI without the Sleep-EDF download."""
+    _check(synthetic_night["night"], synthetic_night["waves"])
 
 
 def test_synthetic_hits_peak():
