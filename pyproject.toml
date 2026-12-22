@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "slowphase"
 version = "0.3.0"
-description = "Causal slow-wave up-state targeting for closed-loop acoustic stimulation (streaming; ridge phase forecaster, ecHT)"
+description = "Causal slow-wave up-state targeting for closed-loop acoustic stimulation (streaming; Kalman oscillator tracker by default, ridge forecaster and ecHT optional)"
 readme = "README.md"
 license = "MIT"
 requires-python = ">=3.10"
@@ -19,6 +19,9 @@ test = ["pytest"]
 
 [tool.setuptools]
 packages = ["slowphase", "rig", "trial"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [tool.setuptools.package-data]
 slowphase = ["models/*.npz"]

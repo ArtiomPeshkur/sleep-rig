@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "slowphase / sleep-rig: causal slow-wave phase targeting for closed-loop acoustic stimulation"
+type: software
+authors:
+  - family-names: Peshkur
+    given-names: Artiom
+    affiliation: University of Miami
+repository-code: "https://github.com/ArtiomPeshkur/sleep-rig"
+license: MIT
+version: 0.3.0
+keywords:
+  - EEG
+  - sleep
+  - slow oscillations
+  - closed-loop acoustic stimulation
+  - phase estimation
+  - Kalman filter
