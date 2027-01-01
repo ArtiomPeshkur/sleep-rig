@@ -1,4 +1,4 @@
-"""python -m rig {live,replay,audio-test,tap-test} ... (see rig/README.md)"""
+"""python -m rig {live,night,morning,replay,audio-test,tap-test} ... (see rig/README.md)"""
 import argparse
 import os
 import sys
@@ -9,6 +9,12 @@ def main():
     if len(sys.argv) > 1 and sys.argv[1] == "replay":
         from .replay import main as rmain
         return rmain(sys.argv[2:])
+    if len(sys.argv) > 1 and sys.argv[1] == "morning":
+        from .morning import main as mmain
+        return sys.exit(mmain(sys.argv[2:]))
+    if len(sys.argv) > 1 and sys.argv[1] == "night":
+        from .night import main as nmain
+        return sys.exit(nmain(sys.argv[2:]))
     ap = argparse.ArgumentParser(prog="python -m rig")
     sub = ap.add_subparsers(dest="cmd", required=True)
     lv = sub.add_parser("live", help="stream the band, decide, click (or sham/record)")
