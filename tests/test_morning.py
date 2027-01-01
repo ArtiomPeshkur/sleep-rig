@@ -8,6 +8,7 @@ import numpy as np
 from rig import morning
 
 FS = 256
+morning.have_yasa = lambda: False  # tests never depend on YASA being installed; one test fakes it
 COLS = ["arrival_t", "idx", "TP9", "AF7", "AF8", "TP10"]
 
 
@@ -104,7 +105,7 @@ def test_staging_split_at_gaps(tmp_path, monkeypatch=None):
 
     def fake(x, fs, i0, i1):
         seen.append((i1 - i0) / fs)
-        return np.array(["N2"] * int((i1 - i0) / fs // 30))
+        return morning.np.array(["N2"] * int((i1 - i0) / fs // 30))
 
     old = morning.stage_segment, morning.have_yasa
     morning.stage_segment, morning.have_yasa = fake, lambda: True
@@ -122,3 +123,7 @@ def test_staging_split_at_gaps(tmp_path, monkeypatch=None):
     assert rows[-1].endswith(",unstaged")
     assert sum(r.endswith(",gap") for r in rows) == 40
     assert any(l.split()[:3] == ["N2", "60", "min"] for l in text.splitlines())
+
+
+def test_yasa_labels_are_mapped():
+    assert [morning.NAMES[v] for v in ["WAKE", "REM", "N1", "N2", "N3"]] == ["W", "R", "N1", "N2", "N3"]

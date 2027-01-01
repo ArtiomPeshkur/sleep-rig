@@ -26,10 +26,11 @@ from scipy.signal import butter, sosfiltfilt
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CH = ["TP9", "AF7", "AF8", "TP10"]
-RAIL_UV = 725.0
+RAIL_UV = 720.0        # same as night.py; the Athena clips at +/-725
 EPOCH_S = 30
 GAP_S = 5.0          # a dropout: no samples for this long
 MIN_STAGE_S = 600    # YASA only on contiguous stretches this long
+NAMES = {"WAKE": "W", "W": "W", "REM": "R", "R": "R", "N1": "N1", "N2": "N2", "N3": "N3"}
 
 
 def load(stem: str):
@@ -94,7 +95,8 @@ def stage_segment(x: dict, fs: float, i0: int, i1: int):
     sig = -(np.asarray(x["TP9"][i0:i1], float) + np.asarray(x["TP10"][i0:i1], float)) / 2 * 1e-6
     raw = mne.io.RawArray(sig[None], mne.create_info(["Fpz-M"], fs, "eeg"), verbose=False)
     hyp = yasa.SleepStaging(raw, eeg_name="Fpz-M").predict()
-    return np.asarray(hyp.hypno if hasattr(hyp, "hypno") else hyp).astype(str)
+    st = np.asarray(hyp.hypno if hasattr(hyp, "hypno") else hyp).astype(str)
+    return np.array([NAMES.get(v.upper(), v) for v in st])  # YASA 0.7+: WAKE/REM
 
 
 def have_yasa() -> bool:
