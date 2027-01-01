@@ -66,6 +66,15 @@ least 6 blinks (AF7/AF8 up, TP9 and TP10 both down more than 25 µV).
 | the whole thing on a real Athena | **not yet run** |
 | keep-awake through a full night | **not yet run** (the request is accepted by Windows) |
 
+## Morning report
+
+`python -m rig morning [runs/<name>]` (default: newest recording) reads the night, restarts
+(`_2`, `_3`) included, and prints hours of samples, dropouts, reconnects, % at the ±725 limit and
+% usable 30 s epochs per channel, then hour by hour, and a CLEAN / NOT CLEAN verdict (≥ 4 h and
+≥ 80% of epochs usable on TP9+TP10). It saves `<name>_morning.txt`. If YASA is installed it adds
+a sleep-stage **guess** on Fpz−M (YASA was trained on C4−M1) and `<name>_hypnogram.csv`.
+Checked on the 12-25 night: 7.99 h, 66.9% usable, hours 7-8 at 0% (band off or railing).
+
 ## Why BrainFlow first
 
 BrainFlow 5.24 ships `BoardIds.MUSE_S_ATHENA_BOARD` (id 67). From the wheel itself: 256 Hz EEG,
