@@ -43,6 +43,29 @@ Optional LSL route: `pip install -e ".[lsl]"` and OpenMuse from GitHub
 `pip install openmuse`: that PyPI name is an unrelated AI-agent package (checked: openmuse 0.6.0,
 "Open-source version of Meta's Muse").
 
+## One-click night (record only)
+
+Double-click `start-night.cmd` in the repo folder (or run `python -m rig night`). It never plays
+a sound and never decides anything; it runs `rig live --mode record` in the background and:
+
+1. searches until the band is found (up to 15 min), on preset p21 (EEG only, longest battery);
+2. asks for 10 hard blinks and shows **CLEAN** or **NOT CLEAN**, naming the bad sensor;
+3. asks Windows not to idle-sleep while it runs (no power setting is changed; a closed lid still
+   sleeps the laptop if Windows is set that way) and warns if the charger is out;
+4. restarts the recorder if it dies, into a new file (`..._2`);
+5. records until Ctrl+C in the window, or 12 h, then prints hours, dropouts and % at the limit.
+
+CLEAN = in the last 20 s, all 4 channels under 1% at ±725 µV, neither flat nor noisy, and at
+least 6 blinks (AF7/AF8 up, TP9 and TP10 both down more than 25 µV).
+
+| checked | how |
+|---|---|
+| CLEAN appears on real blinks | two real nights (12-24, 12-25), replayed offline; thresholds were set on these same nights |
+| no false CLEAN | 0 of 322 windows of the first night, lying awake and asleep |
+| start, second copy refused, killed recorder restarts, Ctrl+C | end to end on BrainFlow's synthetic board, Windows 11 |
+| the whole thing on a real Athena | **not yet run** |
+| keep-awake through a full night | **not yet run** (the request is accepted by Windows) |
+
 ## Why BrainFlow first
 
 BrainFlow 5.24 ships `BoardIds.MUSE_S_ATHENA_BOARD` (id 67). From the wheel itself: 256 Hz EEG,
