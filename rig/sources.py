@@ -209,7 +209,9 @@ class Recorder:
         os.makedirs(os.path.dirname(stem) or ".", exist_ok=True)
         self.names = list(names)
         with open(stem + ".json", "w") as f:
-            json.dump({"columns": ["arrival_t", "idx"] + self.names, "fs": fs, **meta}, f, indent=1)
+            # wall/perf pair: arrival_t is perf_counter, this maps it to the wall clock
+            clock = {"wall": time.time(), "perf": time.perf_counter()}
+            json.dump({"columns": ["arrival_t", "idx"] + self.names, "fs": fs, "clock": clock, **meta}, f, indent=1)
         self.f = open(stem + ".bin", "ab")
         self.n = 0
         self.last_flush = time.perf_counter()

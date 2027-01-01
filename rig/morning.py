@@ -4,10 +4,14 @@ Reads <stem>.bin/.json (and <stem>_2, _3 ... if the recorder was restarted), nev
 Prints, all measured from the file:
   - hours recorded vs hours the recorder ran, dropouts (gaps >= 5 s), reconnects
   - per channel: % of time at the +/-725 uV limit, % of 30 s epochs with usable signal
-  - hour by hour: % of usable epochs (when the band slipped or the battery ran out)
+  - clock hour by clock hour: % of usable epochs (when the band slipped or the battery ran out)
 and, only if YASA is installed, a sleep-stage guess from the Fpz-mastoid derivation. YASA was
 trained on central electrodes (C4-M1), not the forehead, so the stages are labelled a guess.
 Writes <stem>_morning.txt (and <stem>_hypnogram.csv with YASA) next to the recording.
+
+Clock: arrival_t is time.perf_counter(), not wall time. The recorder's header stores a wall/perf
+pair ("clock"); older recordings have none, so their clock is anchored on the .bin modification
+time (= when the last sample was written). Tonight's 2027-01-01 night is such an older recording.
 """
 import argparse
 import glob
@@ -15,6 +19,7 @@ import json
 import os
 import re
 import sys
+import time
 
 import numpy as np
 from scipy.signal import butter, sosfiltfilt
@@ -23,6 +28,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CH = ["TP9", "AF7", "AF8", "TP10"]
 RAIL_UV = 725.0
 EPOCH_S = 30
+GAP_S = 5.0          # a dropout: no samples for this long
+MIN_STAGE_S = 600    # YASA only on contiguous stretches this long
 
 
 def load(stem: str):
@@ -54,13 +61,22 @@ def latest_stem() -> str:
     return max(js, key=os.path.getmtime)[:-5]
 
 
-def epoch_ok(x: dict, fs: float) -> dict:
-    """{channel: bool array per 30 s epoch}: no sample at the limit, not flat, not noisy."""
-    sos, n = butter(2, [0.5, 40], "band", fs=fs, output="sos"), int(EPOCH_S * fs)
-    ne = len(x[CH[0]]) // n
-    out = {}
+def segments(wall: np.ndarray, fs: float) -> list:
+    """[(i0, i1)] sample ranges with no gap >= GAP_S inside."""
+    cut = np.flatnonzero(np.diff(wall) >= GAP_S) + 1
+    edges = np.r_[0, cut, len(wall)]
+    return [(int(a), int(b)) for a, b in zip(edges[:-1], edges[1:]) if b > a]
+
+
+def epoch_ok(x: dict, fs: float, i0: int, i1: int) -> dict:
+    """{channel: bool per 30 s epoch} in samples i0..i1: no sample at the limit, not flat, not noisy."""
+    n = int(EPOCH_S * fs)
+    ne = (i1 - i0) // n
+    if ne == 0:
+        return {c: np.zeros(0, bool) for c in CH}
+    sos, out = butter(2, [0.5, 40], "band", fs=fs, output="sos"), {}
     for c in CH:
-        v = np.asarray(x[c][: ne * n], float)
+        v = np.asarray(x[c][i0: i0 + ne * n], float)
         rail = (np.abs(v) >= RAIL_UV).reshape(ne, n).any(1)
         y = sosfiltfilt(sos, v - np.median(v)).reshape(ne, n)
         sd = 1.4826 * np.median(np.abs(y - np.median(y, 1, keepdims=True)), 1)
@@ -68,24 +84,49 @@ def epoch_ok(x: dict, fs: float) -> dict:
     return out
 
 
-def stage(x: dict, fs: float, stem: str):
-    """YASA stages on Fpz-M (= -(TP9+TP10)/2, the band is referenced to Fpz); None without YASA."""
+def stage_segment(x: dict, fs: float, i0: int, i1: int):
+    """YASA stages on Fpz-M (= -(TP9+TP10)/2; the band is referenced to Fpz); None without YASA."""
     try:
         import mne
         import yasa
     except ImportError:
         return None
-    sig = -(np.asarray(x["TP9"], float) + np.asarray(x["TP10"], float)) / 2 * 1e-6
+    sig = -(np.asarray(x["TP9"][i0:i1], float) + np.asarray(x["TP10"][i0:i1], float)) / 2 * 1e-6
     raw = mne.io.RawArray(sig[None], mne.create_info(["Fpz-M"], fs, "eeg"), verbose=False)
     hyp = yasa.SleepStaging(raw, eeg_name="Fpz-M").predict()
-    hyp = np.asarray(hyp.hypno if hasattr(hyp, "hypno") else hyp).astype(str)
-    np.savetxt(stem + "_hypnogram.csv", hyp, fmt="%s", header="stage per 30 s epoch (YASA on Fpz-M, a guess)")
-    return hyp
+    return np.asarray(hyp.hypno if hasattr(hyp, "hypno") else hyp).astype(str)
+
+
+def have_yasa() -> bool:
+    try:
+        import mne  # noqa: F401
+        import yasa  # noqa: F401
+        return True
+    except ImportError:
+        return False
+
+
+def to_wall(stem: str, t: np.ndarray) -> np.ndarray:
+    """arrival_t (perf_counter) -> wall clock: the header's wall/perf pair if the recorder wrote
+    one, else the .bin modification time as the time of the last sample (wrong after a copy
+    that does not keep mtimes)."""
+    try:
+        with open(stem + ".json") as f:
+            c = json.load(f)["clock"]
+        return c["wall"] + (t - c["perf"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return os.path.getmtime(stem + ".bin") - (t[-1] - t)
+
+
+def hhmm(t: float) -> str:
+    return time.strftime("%H:%M", time.localtime(t))
 
 
 def report(stem: str) -> list:
     L = [f"Morning report: {os.path.basename(stem)}", ""]
-    total_rec, total_span, all_x, fs = 0.0, 0.0, [], None
+    total_rec = 0.0
+    ep_t, ep_ok, hyp_rows, fs = [], {c: [] for c in CH}, [], None
+    staged, yasa_ok = False, have_yasa()
     for s in parts(stem):
         fs_s, x = load(s)
         if not x:
@@ -93,42 +134,88 @@ def report(stem: str) -> list:
             continue
         fs = fs_s
         t = x["arrival_t"]
+        wall = to_wall(s, t)
         d = np.diff(t)
-        gaps, span, rec = d[d >= 5], max(t[-1] - t[0], 1e-9), len(t) / fs
-        total_rec, total_span = total_rec + rec, total_span + span
-        L.append(f"{os.path.basename(s)}: {rec / 3600:.2f} h of samples over {span / 3600:.2f} h "
-                 f"({min(100 * rec / span, 100):.1f}%), {gaps.size} dropouts ({gaps.sum() / 60:.1f} min)")
+        gaps, span, rec = d[d >= GAP_S], max(t[-1] - t[0], 1e-9), len(t) / fs
+        total_rec += rec
+        L.append(f"{os.path.basename(s)}: {hhmm(wall[0])}-{hhmm(wall[-1])}, {rec / 3600:.2f} h of samples over "
+                 f"{span / 3600:.2f} h ({min(100 * rec / span, 100):.1f}%), {gaps.size} dropouts ({gaps.sum() / 60:.1f} min)")
         try:
             with open(s + "_summary.json") as f:
                 L.append(f"  reconnects: {json.load(f).get('reconnects', '?')}")
         except (OSError, ValueError):
             pass
-        all_x.append(x)
-    if not all_x:
+        n = int(EPOCH_S * fs)
+        prev_end = None
+        for i0, i1 in segments(wall, fs):
+            if prev_end is not None:  # the gap before this segment, in 30 s steps
+                for g in np.arange(prev_end, wall[i0] - 1e-6, EPOCH_S):
+                    hyp_rows.append((g, "gap"))
+            ok = epoch_ok(x, fs, i0, i1)
+            ne = len(ok[CH[0]])
+            et = wall[i0] + np.arange(ne) * EPOCH_S
+            ep_t.append(et)
+            for c in CH:
+                ep_ok[c].append(ok[c])
+            hyp = stage_segment(x, fs, i0, i0 + ne * n) if yasa_ok and ne * EPOCH_S >= MIN_STAGE_S else None
+            if hyp is not None:
+                staged = True
+                hyp_rows += list(zip(et, hyp[:ne]))
+            else:
+                hyp_rows += [(e, "unstaged") for e in et]
+            prev_end = et[-1] + EPOCH_S if ne else wall[i1 - 1]  # end of the last whole epoch
+    if fs is None:
         return L + ["", "Verdict: nothing was recorded."]
-    x = {c: np.concatenate([p[c] for p in all_x]) for c in all_x[0]}
-    ok = epoch_ok(x, fs)
-    ne = len(next(iter(ok.values())))
+    ep_t = np.concatenate(ep_t)
+    ok = {c: np.concatenate(ep_ok[c]) for c in CH}
+    ne = ep_t.size
+    if ne == 0:
+        return L + ["", f"Total: {total_rec:.0f} s of samples", "Verdict: NOT CLEAN: under 30 s"]
     L += ["", f"Total: {total_rec / 3600:.2f} h of samples, {ne} epochs of 30 s", "",
           "Channel  at limit  usable epochs"]
+    lim = rail_fraction(stem)
     for c in CH:
-        L.append(f"{c:<8} {100 * np.mean(np.abs(x[c]) >= RAIL_UV):6.2f}%  {100 * ok[c].mean():6.1f}%")
+        L.append(f"{c:<8} {100 * lim[c]:6.2f}%  {100 * ok[c].mean():6.1f}%")
     both = ok["TP9"] & ok["TP10"]  # what the Fpz-M derivation needs
-    L += ["", f"Usable for Fpz-M (TP9 and TP10 both good): {100 * both.mean():.1f}%", "", "Hour by hour (Fpz-M usable):"]
-    per_h = 3600 // EPOCH_S
-    for i in range(0, ne, per_h):
-        L.append(f"  hour {i // per_h + 1}: {100 * both[i:i + per_h].mean():5.1f}%")
-    hyp = stage(x, fs, stem)
+    L += ["", f"Usable for Fpz-M (TP9 and TP10 both good): {100 * both.mean():.1f}%", "",
+          "By clock hour (recorded epochs, Fpz-M usable):"]
+    hour = np.floor(ep_t / 3600) * 3600
+    for h in np.unique(hour):
+        m = hour == h
+        L.append(f"  {hhmm(h)}-{hhmm(h + 3600)}: {m.sum() * EPOCH_S / 60:3.0f} min recorded, "
+                 f"{100 * both[m].mean():5.1f}% usable")
     L.append("")
-    if hyp is None:
+    if not yasa_ok:
         L.append("Sleep stages: not computed (YASA is not installed in this Python).")
+    elif not staged:
+        L.append(f"Sleep stages: not computed (no stretch without dropouts of {MIN_STAGE_S // 60} min or more).")
     else:
+        hyp_rows.sort()
+        with open(stem + "_hypnogram.csv", "w", encoding="utf-8") as f:
+            f.write("# stage per 30 s epoch, YASA on Fpz-M (a GUESS); gap = no samples; unstaged = stretch < 10 min\n")
+            f.write("clock,stage\n")
+            for tt, st in hyp_rows:
+                f.write(f"{time.strftime('%H:%M:%S', time.localtime(tt))},{st}\n")
+        st = np.array([r[1] for r in hyp_rows])
         L.append("Sleep stages (GUESS: YASA on the forehead, it was trained on C4-M1):")
-        for s_ in ["W", "N1", "N2", "N3", "R"]:
-            L.append(f"  {s_:<3} {np.sum(hyp == s_) * EPOCH_S / 60:6.0f} min")
+        for s_ in ["W", "N1", "N2", "N3", "R", "unstaged", "gap"]:
+            L.append(f"  {s_:<8} {np.sum(st == s_) * EPOCH_S / 60:6.0f} min")
     v = "CLEAN" if both.mean() >= 0.8 and total_rec >= 4 * 3600 else "NOT CLEAN"
     L += ["", f"Verdict: {v} (rule: >= 4 h of samples and >= 80% of epochs usable on TP9+TP10)"]
     return L
+
+
+def rail_fraction(stem: str) -> dict:
+    """{channel: fraction of all samples at the +/-725 uV limit}, over every part."""
+    hit, tot = {c: 0 for c in CH}, 0
+    for s in parts(stem):
+        _, x = load(s)
+        if not x:
+            continue
+        tot += len(x[CH[0]])
+        for c in CH:
+            hit[c] += int(np.sum(np.abs(x[c]) >= RAIL_UV))
+    return {c: hit[c] / max(tot, 1) for c in CH}
 
 
 def main(argv=None) -> int:
@@ -136,8 +223,7 @@ def main(argv=None) -> int:
     ap.add_argument("stem", nargs="?", help="runs/<name> without extension; default: newest in runs/")
     a = ap.parse_args(argv)
     stem = a.stem[:-5] if a.stem and a.stem.endswith(".json") else (a.stem or latest_stem())
-    lines = report(stem)
-    text = "\n".join(lines)
+    text = "\n".join(report(stem))
     print(text)
     with open(stem + "_morning.txt", "w", encoding="utf-8") as f:
         f.write(text + "\n")
